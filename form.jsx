@@ -158,6 +158,7 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
 
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
+  const [mailto, setMailto] = useState("");
   const hpRef = useRef(null);
 
   async function handleSubmit(e) {
@@ -171,7 +172,12 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
       facilityName, facilityType, residenceType, city, stateAbbr, zip, accessNotes,
       preferredDay, preferredTime, notes, consent,
     };
-    if (!cfg.endpoint) { console.warn("HO_CONFIG.endpoint not set; submission not sent.", payload); setSubmitted(true); return; }
+    if (!cfg.endpoint) {
+      const to = cfg.fallbackEmail || "info@homeoptometry.com";
+      const lines = [["Visit type", visitType], ["Requester", requesterName], ["Role", requesterRole], ["Phone", requesterPhone], ["Email", requesterEmail], ["Best contact", bestContact], ["Patient first name", patientFirst], ["Age range", patientAgeRange], ["Language", language], ["Mobility", mobility], ["Cognitive", cognitive], ["Glasses", hasGlasses], ["Last exam", lastExam], ["Reason", reason], ["Facility", facilityName], ["Facility type", facilityType], ["Residence", residenceType], ["City", city], ["State", stateAbbr], ["ZIP", zip], ["Access notes", accessNotes], ["Preferred day", preferredDay], ["Preferred time", preferredTime], ["Notes", notes]].filter(([, v]) => v && String(v).trim()).map(([k, v]) => k + ": " + v);
+      setMailto("mailto:" + to + "?subject=" + encodeURIComponent("Visit request: " + city + ", " + stateAbbr) + "&body=" + encodeURIComponent(lines.join("\n")));
+      return;
+    }
     setSending(true); setSendError("");
     try {
       const res = await fetch(cfg.endpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
@@ -510,7 +516,14 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
                   {sending ? "Sending…" : "Send my request"}
                 </button>
               )}
-              <div className="reply-promise" role={sendError ? "alert" : undefined} style={sendError ? { color: "var(--accent-2)" } : undefined}>{sendError || "We typically respond within 1 week."}</div>
+              {mailto ? (
+                <div className="reply-promise" role="alert" style={{ display: "grid", gap: 10, justifyItems: "end", textAlign: "right" }}>
+                  <span>Online requests are temporarily unavailable. Please email your request to {(window.HO_CONFIG || {}).fallbackEmail || "info@homeoptometry.com"}.</span>
+                  <a className="btn btn-primary" href={mailto} style={{ textDecoration: "none" }}>Open email with my request</a>
+                </div>
+              ) : (
+                <div className="reply-promise" role={sendError ? "alert" : undefined} style={sendError ? { color: "var(--accent-2)" } : undefined}>{sendError || "We typically respond within 1 week."}</div>
+              )}
             </div>
           )}
         </form>

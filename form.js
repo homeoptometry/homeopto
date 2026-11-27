@@ -130,6 +130,7 @@ function AdaptiveRequestForm({
   }
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
+  const [mailto, setMailto] = useState("");
   const hpRef = useRef(null);
   async function handleSubmit(e) {
     e.preventDefault();
@@ -167,8 +168,9 @@ function AdaptiveRequestForm({
       consent
     };
     if (!cfg.endpoint) {
-      console.warn("HO_CONFIG.endpoint not set; submission not sent.", payload);
-      setSubmitted(true);
+      const to = cfg.fallbackEmail || "info@homeoptometry.com";
+      const lines = [["Visit type", visitType], ["Requester", requesterName], ["Role", requesterRole], ["Phone", requesterPhone], ["Email", requesterEmail], ["Best contact", bestContact], ["Patient first name", patientFirst], ["Age range", patientAgeRange], ["Language", language], ["Mobility", mobility], ["Cognitive", cognitive], ["Glasses", hasGlasses], ["Last exam", lastExam], ["Reason", reason], ["Facility", facilityName], ["Facility type", facilityType], ["Residence", residenceType], ["City", city], ["State", stateAbbr], ["ZIP", zip], ["Access notes", accessNotes], ["Preferred day", preferredDay], ["Preferred time", preferredTime], ["Notes", notes]].filter(([, v]) => v && String(v).trim()).map(([k, v]) => k + ": " + v);
+      setMailto("mailto:" + to + "?subject=" + encodeURIComponent("Visit request: " + city + ", " + stateAbbr) + "&body=" + encodeURIComponent(lines.join("\n")));
       return;
     }
     setSending(true);
@@ -666,7 +668,22 @@ function AdaptiveRequestForm({
     type: "submit",
     className: "btn btn-primary btn-submit",
     disabled: !canSubmit || sending
-  }, sending ? "Sending…" : "Send my request"), React.createElement("div", {
+  }, sending ? "Sending…" : "Send my request"), mailto ? React.createElement("div", {
+    className: "reply-promise",
+    role: "alert",
+    style: {
+      display: "grid",
+      gap: 10,
+      justifyItems: "end",
+      textAlign: "right"
+    }
+  }, React.createElement("span", null, "Online requests are temporarily unavailable. Please email your request to ", (window.HO_CONFIG || {}).fallbackEmail || "info@homeoptometry.com", "."), React.createElement("a", {
+    className: "btn btn-primary",
+    href: mailto,
+    style: {
+      textDecoration: "none"
+    }
+  }, "Open email with my request")) : React.createElement("div", {
     className: "reply-promise",
     role: sendError ? "alert" : undefined,
     style: sendError ? {
