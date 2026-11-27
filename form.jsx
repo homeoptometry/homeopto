@@ -1,0 +1,707 @@
+// ===== form.jsx =====
+// form.jsx — Adaptive Service Request Form for Home Optometry
+// Branches on "Where will the visit take place?" — facility vs. private home.
+// Routine on-site eye exams only. Private-pay. Minimum-PHI intake (HIPAA-conscious).
+
+const { useState, useMemo, useEffect, useRef } = React;
+
+const LOCATION_TYPES_FACILITY = [
+  "Assisted Living Facility (ALF)",
+  "Skilled Nursing Facility (SNF)",
+  "Memory Care",
+  "PACE Center",
+  "Residential Care Home (RCFE)",
+  "Independent Living / Retirement Community",
+  "Continuing Care Retirement Community (CCRC)",
+];
+
+const MOBILITY = ["Walks independently", "Uses cane or walker", "Wheelchair", "Bedbound"];
+const COGNITIVE = ["Alert & oriented", "Mild memory issues", "Moderate dementia", "Non-verbal"];
+const LANGUAGES = ["English", "Spanish", "Mandarin", "Cantonese", "Vietnamese", "Korean", "Russian", "Other"];
+const TIMES = ["Morning (8–11 AM)", "Midday (11 AM–2 PM)", "Afternoon (2–5 PM)", "Flexible"];
+
+const STATES = ["AZ", "CA", "CO", "NY", "UT"];
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Any weekday"];
+
+// ────────────────────────────────────────────────────────────────────
+// Small form primitives
+// ────────────────────────────────────────────────────────────────────
+
+function Field({ label, hint, required, children, span = 12 }) {
+  return (
+    <div className={`field span-${span}`}>
+      <label className="field-lbl">
+        {label}
+        {required && <span className="req" aria-hidden> *</span>}
+      </label>
+      {children}
+      {hint && <div className="field-hint">{hint}</div>}
+    </div>
+  );
+}
+
+function ChipGroup({ value, onChange, options, name }) {
+  return (
+    <div className="chips" role="radiogroup" aria-label={name}>
+      {options.map((opt) => (
+        <button
+          type="button"
+          key={opt}
+          role="radio"
+          aria-checked={value === opt}
+          className={"chip" + (value === opt ? " chip-on" : "")}
+          onClick={() => onChange(opt)}
+        >
+          {opt}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function SegmentedBig({ value, onChange, options }) {
+  return (
+    <div className="seg-big" role="radiogroup">
+      {options.map((opt) => (
+        <button
+          type="button"
+          key={opt.value}
+          role="radio"
+          aria-checked={value === opt.value}
+          className={"seg-big-card" + (value === opt.value ? " on" : "")}
+          onClick={() => onChange(opt.value)}
+        >
+          <div className="seg-big-icon" aria-hidden>{opt.icon}</div>
+          <div className="seg-big-body">
+            <div className="seg-big-title">{opt.title}</div>
+            <div className="seg-big-sub">{opt.sub}</div>
+          </div>
+          <div className="seg-big-radio" aria-hidden>
+            <span className={value === opt.value ? "dot on" : "dot"}></span>
+          </div>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Main adaptive form
+// ────────────────────────────────────────────────────────────────────
+
+function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
+  const [step, setStep] = useState(1);
+  const [submitted, setSubmitted] = useState(false);
+
+  // ── Form state ──────────────────────────────────────────────
+  const [visitType, setVisitType] = useState(""); // "home" | "facility"
+  const [requesterRole, setRequesterRole] = useState(""); // family / caregiver / case-mgr / self / facility-rep
+  const [requesterName, setRequesterName] = useState("");
+  const [requesterEmail, setRequesterEmail] = useState("");
+  const [requesterPhone, setRequesterPhone] = useState("");
+  const [bestContact, setBestContact] = useState("Phone");
+
+  // Patient
+  const [patientFirst, setPatientFirst] = useState("");
+  const [patientAgeRange, setPatientAgeRange] = useState("");
+  const [language, setLanguage] = useState("English");
+  const [mobility, setMobility] = useState("");
+  const [cognitive, setCognitive] = useState("");
+  const [hasGlasses, setHasGlasses] = useState("");
+  const [lastExam, setLastExam] = useState("");
+  const [reason, setReason] = useState("Routine on-site eye exam");
+  const [caregiverAck, setCaregiverAck] = useState(false);
+
+  // Location
+  const [facilityName, setFacilityName] = useState("");
+  const [facilityType, setFacilityType] = useState("");
+  const [residenceType, setResidenceType] = useState("");
+  const [city, setCity] = useState("");
+  const [stateAbbr, setStateAbbr] = useState("");
+  const [zip, setZip] = useState("");
+  const [accessNotes, setAccessNotes] = useState("");
+
+  // Scheduling
+  const [preferredDay, setPreferredDay] = useState("");
+  const [preferredTime, setPreferredTime] = useState("");
+  const [notes, setNotes] = useState("");
+
+  // Consent
+  const [consent, setConsent] = useState(false);
+
+  // ── Computed ────────────────────────────────────────────────
+  const isHome = visitType === "home";
+  const isFacility = visitType === "facility";
+
+  const canSubmit =
+    visitType &&
+    requesterName &&
+    requesterEmail &&
+    requesterPhone &&
+    patientFirst &&
+    (isFacility ? facilityName : residenceType) &&
+    city &&
+    stateAbbr &&
+    (detail !== "full" || caregiverAck) &&
+    consent;
+
+  // ── Stepped flow control ───────────────────────────────────
+  const stepped = layout === "stepped";
+  const steps = isHome
+    ? ["Visit type", "Patient", "Home & access", "Scheduling", "Review"]
+    : isFacility
+    ? ["Visit type", "Patient", "Facility", "Scheduling", "Review"]
+    : ["Visit type", "Patient", "Location", "Scheduling", "Review"];
+
+  function next() { setStep((s) => Math.min(s + 1, steps.length)); }
+  function prev() { setStep((s) => Math.max(s - 1, 1)); }
+
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
+  const hpRef = useRef(null);
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    if (!canSubmit || sending) return;
+    const cfg = window.HO_CONFIG || {};
+    const payload = {
+      action: "appointment", formKey: cfg.formKey || "", hp: hpRef.current ? hpRef.current.value : "",
+      visitType, requesterRole, requesterName, requesterEmail, requesterPhone, bestContact,
+      patientFirst, patientAgeRange, language, mobility, cognitive, hasGlasses, lastExam, reason, caregiverAck,
+      facilityName, facilityType, residenceType, city, stateAbbr, zip, accessNotes,
+      preferredDay, preferredTime, notes, consent,
+    };
+    if (!cfg.endpoint) { console.warn("HO_CONFIG.endpoint not set; submission not sent.", payload); setSubmitted(true); return; }
+    setSending(true); setSendError("");
+    try {
+      const res = await fetch(cfg.endpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+      const out = await res.json();
+      if (!out.ok) throw new Error(out.error || "failed");
+      setSubmitted(true);
+    } catch (err) {
+      setSendError("We couldn't send your request. Please try again, or email info@homeoptometry.com.");
+    } finally { setSending(false); }
+  }
+
+  if (submitted) return <SubmittedState onReset={() => { setSubmitted(false); setStep(1); }} copy={copy} />;
+
+  // ────────────────────────────────────────────────────────────
+  // Section renderers (used by both single-page and stepped)
+  // ────────────────────────────────────────────────────────────
+
+  const SectionVisitType = (
+    <section className="fs">
+      <header className="fs-hd">
+        <span className="fs-num">01</span>
+        <div>
+          <h3 className="fs-title">Where will the visit take place?</h3>
+          <p className="fs-sub">We provide the same on-site eye exam in either setting, the prep is just a little different.</p>
+        </div>
+      </header>
+      <SegmentedBig
+        value={visitType}
+        onChange={setVisitType}
+        options={[
+          {
+            value: "home",
+            icon: <HomeIcon />,
+            title: "At a private home",
+            sub: "A loved one or homebound patient",
+          },
+          {
+            value: "facility",
+            icon: <BuildingIcon />,
+            title: "At a senior care facility",
+            sub: "ALF, SNF, memory care, PACE, etc.",
+          },
+        ]}
+      />
+      {visitType && (
+        <div className="fs-grid">
+          <Field label="Your role" required span={6}>
+            <ChipGroup
+              name="role"
+              value={requesterRole}
+              onChange={setRequesterRole}
+              options={
+                isHome
+                  ? ["Family member", "Caregiver", "Case manager / social worker", "Patient (myself)"]
+                  : ["Facility staff", "Case manager / social worker", "Family member", "Caregiver"]
+              }
+            />
+          </Field>
+        </div>
+      )}
+    </section>
+  );
+
+  const SectionContact = (
+    <section className="fs">
+      <header className="fs-hd">
+        <span className="fs-num">{visitType ? "02" : "—"}</span>
+        <div>
+          <h3 className="fs-title">How can we reach you?</h3>
+          <p className="fs-sub">We typically respond within 1 week to confirm details by your preferred method.</p>
+        </div>
+      </header>
+      <div className="fs-grid">
+        <Field label="Your full name" required span={6}>
+          <input className="ip" value={requesterName} onChange={(e) => setRequesterName(e.target.value)} placeholder="Jane Smith" />
+        </Field>
+        <Field label="Best contact" span={6}>
+          <ChipGroup name="best" value={bestContact} onChange={setBestContact} options={["Phone", "Email", "Text", "Either"]} />
+        </Field>
+        <Field label="Phone" required span={6}>
+          <input className="ip" type="tel" value={requesterPhone} onChange={(e) => setRequesterPhone(e.target.value)} placeholder="(555) 555-5555" />
+        </Field>
+        <Field label="Email" required span={6}>
+          <input className="ip" type="email" value={requesterEmail} onChange={(e) => setRequesterEmail(e.target.value)} placeholder="you@example.com" />
+        </Field>
+      </div>
+    </section>
+  );
+
+  const SectionPatient = (
+    <section className="fs">
+      <header className="fs-hd">
+        <span className="fs-num">03</span>
+        <div>
+          <h3 className="fs-title">About the patient</h3>
+          <p className="fs-sub">Just enough so our doctor can prepare. Detailed history is collected by phone before the visit.</p>
+        </div>
+      </header>
+      <div className="fs-grid">
+        <Field label="Patient's first name" required hint="Use a nickname if you prefer, full legal name collected at the visit." span={6}>
+          <input className="ip" value={patientFirst} onChange={(e) => setPatientFirst(e.target.value)} placeholder="Robert" />
+        </Field>
+        <Field label="Age range" span={6}>
+          <ChipGroup name="age" value={patientAgeRange} onChange={setPatientAgeRange} options={["Under 65", "65–74", "75–84", "85+"]} />
+        </Field>
+
+        <Field label="Mobility" span={6}>
+          <ChipGroup name="mob" value={mobility} onChange={setMobility} options={MOBILITY} />
+        </Field>
+        <Field label="Cognitive status" span={6}>
+          <ChipGroup name="cog" value={cognitive} onChange={setCognitive} options={COGNITIVE} />
+        </Field>
+
+        {detail === "full" && (
+          <>
+            <Field label="Primary language" span={6}>
+              <select className="ip" value={language} onChange={(e) => setLanguage(e.target.value)}>
+                {LANGUAGES.map((l) => <option key={l}>{l}</option>)}
+              </select>
+            </Field>
+            <Field label="Currently wears glasses?" span={6}>
+              <ChipGroup name="glasses" value={hasGlasses} onChange={setHasGlasses} options={["Yes, wants update", "Yes, happy with current", "No", "Unsure"]} />
+            </Field>
+            <Field label="Approximate last eye exam" span={6}>
+              <ChipGroup name="last" value={lastExam} onChange={setLastExam} options={["Within 1 year", "1–3 years", "3+ years", "Don't know"]} />
+            </Field>
+            <div className="field span-12">
+              <label className="consent">
+                <input type="checkbox" checked={caregiverAck} onChange={(e) => setCaregiverAck(e.target.checked)} />
+                <span><strong>A caregiver or family member will be on site during the visit.</strong> For patient safety, our doctors do not see patients without another caregiver present. <span className="req">*</span></span>
+              </label>
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  );
+
+  const SectionLocation = isHome ? (
+    <section className="fs">
+      <header className="fs-hd">
+        <span className="fs-num">04</span>
+        <div>
+          <h3 className="fs-title">Home & access details</h3>
+          <p className="fs-sub">Helps us bring the right setup. We&apos;ll confirm the full address on our follow-up call.</p>
+        </div>
+      </header>
+      <div className="fs-grid">
+        <Field label="Type of home" required span={6}>
+          <ChipGroup
+            name="res"
+            value={residenceType}
+            onChange={setResidenceType}
+            options={["Single-family home", "Apartment / condo", "Mobile or manufactured home", "Board & care", "Other"]}
+          />
+        </Field>
+        <Field label="Stairs to reach exam area?" span={6}>
+          <ChipGroup name="stair" value={accessNotes.includes("STAIRS:") ? accessNotes.split("STAIRS:")[1].split(";")[0].trim() : ""}
+            onChange={(v) => setAccessNotes(`STAIRS: ${v}; ${accessNotes.replace(/STAIRS:.*?;\s*/, "")}`)}
+            options={["None / ground floor", "Few steps to entry", "Elevator available", "Stairs only"]} />
+        </Field>
+
+        <Field label="City" required span={4}>
+          <input className="ip" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Sacramento" />
+        </Field>
+        <Field label="State" required span={4}>
+          <select className="ip" value={stateAbbr} onChange={(e) => setStateAbbr(e.target.value)}>
+            <option value="">Select…</option>
+            {STATES.map((s) => <option key={s}>{s}</option>)}
+            <option value="Other">Other</option>
+          </select>
+        </Field>
+        <Field label="ZIP code" span={4}>
+          <input className="ip" inputMode="numeric" maxLength={5} value={zip} onChange={(e) => setZip(e.target.value.replace(/\D/g, ""))} placeholder="95814" />
+        </Field>
+
+        <Field label="Anything we should know about getting in?" hint="Parking, gate codes, pets, where to find a flat surface for equipment, best entrance, etc." span={12}>
+          <textarea className="ip ip-area" rows={3} value={accessNotes.replace(/^STAIRS:.*?;\s*/, "")} onChange={(e) => {
+            const stairs = accessNotes.startsWith("STAIRS:") ? accessNotes.split(";")[0] + "; " : "";
+            setAccessNotes(stairs + e.target.value);
+          }} placeholder="e.g. Park in driveway, ring bell, Mom's room is downstairs, table available next to the window." />
+        </Field>
+      </div>
+    </section>
+  ) : (
+    <section className="fs">
+      <header className="fs-hd">
+        <span className="fs-num">04</span>
+        <div>
+          <h3 className="fs-title">Facility details</h3>
+          <p className="fs-sub">For community/facility visits we coordinate with your staff in advance.</p>
+        </div>
+      </header>
+      <div className="fs-grid">
+        <Field label="Facility name" required span={8}>
+          <input className="ip" value={facilityName} onChange={(e) => setFacilityName(e.target.value)} placeholder="Sunrise of Sacramento" />
+        </Field>
+        <Field label="Facility type" required span={4}>
+          <select className="ip" value={facilityType} onChange={(e) => setFacilityType(e.target.value)}>
+            <option value="">Select…</option>
+            {LOCATION_TYPES_FACILITY.map((s) => <option key={s}>{s}</option>)}
+          </select>
+        </Field>
+        <Field label="City" required span={5}>
+          <input className="ip" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Sacramento" />
+        </Field>
+        <Field label="State" required span={3}>
+          <select className="ip" value={stateAbbr} onChange={(e) => setStateAbbr(e.target.value)}>
+            <option value="">Select…</option>
+            {STATES.map((s) => <option key={s}>{s}</option>)}
+            <option value="Other">Other</option>
+          </select>
+        </Field>
+        <Field label="ZIP code" span={4}>
+          <input className="ip" inputMode="numeric" maxLength={5} value={zip} onChange={(e) => setZip(e.target.value.replace(/\D/g, ""))} placeholder="95814" />
+        </Field>
+        <Field label="Approximate number of residents to be seen" span={12}>
+          <ChipGroup name="cnt" value={accessNotes} onChange={setAccessNotes} options={["1 resident", "2–5", "6–15", "15+", "Not sure yet"]} />
+        </Field>
+      </div>
+    </section>
+  );
+
+  const SectionScheduling = (
+    <section className="fs">
+      <header className="fs-hd">
+        <span className="fs-num">05</span>
+        <div>
+          <h3 className="fs-title">Scheduling preferences</h3>
+          <p className="fs-sub">A guideline, we&apos;ll confirm an exact time when we call back.</p>
+        </div>
+      </header>
+      <div className="fs-grid">
+        <Field label="Preferred day of the week" span={6} hint="A guideline, we work with your schedule.">
+          <ChipGroup name="day" value={preferredDay} onChange={setPreferredDay} options={DAYS} />
+        </Field>
+        <Field label="Preferred time of day" span={6} hint={isHome ? "Many homebound patients do best after morning routines and meds." : "We can also do staggered slots across a half-day."}>
+          <ChipGroup name="time" value={preferredTime} onChange={setPreferredTime} options={TIMES} />
+        </Field>
+        <Field label="Anything else?" span={12} hint="Please do not include sensitive medical history here, we'll collect that over a secure phone call.">
+          <textarea className="ip ip-area" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={isHome ? "e.g. Mom is more alert in the mornings, has hearing aids, prefers female doctor if possible." : "e.g. We have a sunroom we can use for exams, prefer Tuesdays/Thursdays."} />
+        </Field>
+      </div>
+    </section>
+  );
+
+  const SectionConsent = (
+    <section className="fs fs-consent">
+      <div className="hipaa-note">
+        <div className="hipaa-ic" aria-hidden>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
+        </div>
+        <div>
+          <strong>Your privacy.</strong> This is a request for a routine on-site eye exam, not a clinical intake. Please do not share medical history, diagnoses, or insurance details here. Our team will follow up by phone (or your preferred method), typically within 1 week, to discuss the visit. See our <a href="#" className="lnk">Notice of Privacy Practices</a>.
+        </div>
+      </div>
+      <label className="consent">
+        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+        <span>
+          I authorize Home Optometry to contact me using the information above to schedule a routine on-site eye exam. I understand routine eye exams are <strong>private pay only</strong>, no third-party insurers will be accepted.
+        </span>
+      </label>
+    </section>
+  );
+
+  // ────────────────────────────────────────────────────────────
+  // Layout
+  // ────────────────────────────────────────────────────────────
+
+  const allSections = (
+    <>
+      {SectionVisitType}
+      {visitType && SectionContact}
+      {visitType && SectionPatient}
+      {visitType && SectionLocation}
+      {visitType && SectionScheduling}
+      {visitType && SectionConsent}
+    </>
+  );
+
+  const steppedSection = (() => {
+    const s = step;
+    if (s === 1) return <>{SectionVisitType}{visitType && SectionContact}</>;
+    if (s === 2) return SectionPatient;
+    if (s === 3) return SectionLocation;
+    if (s === 4) return SectionScheduling;
+    if (s === 5) return (
+      <>
+        <ReviewSummary
+          isHome={isHome}
+          data={{
+            requesterName, requesterPhone, requesterEmail, bestContact, requesterRole,
+            patientFirst, patientAgeRange, mobility, cognitive, language,
+            residenceType, facilityName, facilityType, city, stateAbbr, zip, accessNotes,
+            preferredDay, preferredTime, notes,
+          }}
+        />
+        {SectionConsent}
+      </>
+    );
+    return null;
+  })();
+
+  return (
+    <div className={`form-shell tone-${tone} ${hideSidebar ? "no-side" : ""}`}>
+      <div className="form-main">
+        <FormHeader copy={copy} visitType={visitType} />
+
+        <form onSubmit={handleSubmit} noValidate>
+          <input ref={hpRef} type="text" name="company_website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
+          {stepped && (
+            <ol className="stepper">
+              {steps.map((label, i) => (
+                <li key={label} className={"step " + (step === i + 1 ? "on" : step > i + 1 ? "done" : "")}>
+                  <span className="step-n">{i + 1}</span>
+                  <span className="step-l">{label}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+
+          {stepped ? steppedSection : allSections}
+
+          {visitType && (
+            <div className="fs-actions">
+              {stepped && step > 1 && (
+                <button type="button" className="btn btn-ghost" onClick={prev}>← Back</button>
+              )}
+              {stepped && step < steps.length && (
+                <button type="button" className="btn btn-primary" onClick={next} disabled={step === 1 && !visitType}>
+                  Continue →
+                </button>
+              )}
+              {(!stepped || step === steps.length) && (
+                <button type="submit" className="btn btn-primary btn-submit" disabled={!canSubmit || sending}>
+                  {sending ? "Sending…" : "Send my request"}
+                </button>
+              )}
+              <div className="reply-promise" role={sendError ? "alert" : undefined} style={sendError ? { color: "var(--accent-2)" } : undefined}>{sendError || "We typically respond within 1 week."}</div>
+            </div>
+          )}
+        </form>
+      </div>
+
+      {!hideSidebar && <Sidebar isHome={isHome} isFacility={isFacility} />}
+    </div>
+  );
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Form header (hero)
+// ────────────────────────────────────────────────────────────────────
+
+function FormHeader({ copy, visitType }) {
+  const heroSets = {
+    bring: { eyebrow: "Request a visit", h: "Bringing eye care to you.", p: "Compassionate, on-site optometry for your loved one, wherever they call home." },
+    request: { eyebrow: "On-site optometry", h: "Request a home visit.", p: "Routine eye exams delivered to the patient's door. Tell us a little, we'll handle the rest." },
+    house: { eyebrow: "House calls for your eyes", h: "We come to you.", p: "Concierge eye exams for homebound patients and senior communities across AZ, CA, CO, NY, and UT." },
+  };
+  const hero = heroSets[copy] || heroSets.bring;
+
+  return (
+    <div className="hero">
+      <div className="eyebrow">{hero.eyebrow}</div>
+      <h2 className="hero-h">{hero.h}</h2>
+      <p className="hero-p">{hero.p}</p>
+      {!visitType && (
+        <ul className="hero-strip">
+          <li><span>1 week</span><em>typical response</em></li>
+          <li><span>5 states</span><em>AZ · CA · CO · NY · UT</em></li>
+          <li><span>Private-pay</span><em>routine exams only</em></li>
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Sidebar reassurance content
+// ────────────────────────────────────────────────────────────────────
+
+function Sidebar({ isHome, isFacility }) {
+  const [open, setOpen] = useState(0);
+  const faqs = [
+    { q: "How long does a visit take?", a: "A routine exam is typically 45 minutes to over an hour per patient, including time to set up and review findings." },
+    { q: "What do you bring?", a: "A full portable diagnostic suite, retinoscope, handheld slit lamp, indirect ophthalmoscope, rebound tonometer, lensometer, and vision charts. We only need a small flat surface and dim light." },
+    { q: "Do you accept insurance?", a: "No. Home Optometry is private pay only, no third-party insurers will be accepted. Routine eye exams are not covered by Medicare; we provide a Notice of Exclusion from Medicare Benefits (NEMB)." },
+    { q: "Stairs, pets, parking?", a: "All workable, just tell us in the access notes. Our doctors regularly visit homes with mobility limitations, pets, and tight parking." },
+    { q: "Can the patient still get glasses?", a: "Yes. We bring a curated frame gallery on the day of the exam if glasses are needed." },
+  ];
+
+  return (
+    <aside className="side">
+      <div className="side-card side-doc">
+        <div className="doc-row">
+          <div className="doc-av" aria-hidden>TZ</div>
+          <div>
+            <div className="doc-name">Ting Zhang, OD, FAAO</div>
+            <div className="doc-role">Optometrist & founder</div>
+          </div>
+        </div>
+        <p className="doc-q">"Every patient, at home or in a community, deserves the same standard of care they'd get in a clinic. That's why we bring the clinic to them."</p>
+        <div className="doc-cred">
+          <span className="pill">U.S. Air Force officer</span>
+          <span className="pill">FAAO</span>
+          <span className="pill">NECO doctorate</span>
+        </div>
+      </div>
+
+      <div className="side-card side-faq">
+        <h4>Common questions</h4>
+        {faqs.map((f, i) => (
+          <details key={i} open={open === i} onToggle={(e) => e.target.open && setOpen(i)}>
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </aside>
+  );
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Submit success state
+// ────────────────────────────────────────────────────────────────────
+
+function SubmittedState({ onReset, copy }) {
+  return (
+    <div className="form-shell submitted">
+      <div className="form-main">
+        <div className="success">
+          <div className="success-ic" aria-hidden>
+            <svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="32" cy="32" r="28" />
+              <path d="M19 33l9 9 17-19" />
+            </svg>
+          </div>
+          <h2>Request received.</h2>
+          <p className="lede">We typically respond within 1 week. If your situation is urgent, please call us directly.</p>
+          <div className="success-strip">
+            <div><span>What happens next</span><em>A real person from our team will reach out by your preferred method to confirm scheduling and gather a short medical history.</em></div>
+            <div><span>While you wait</span><em>If the patient currently wears glasses, having them on hand at the visit helps the doctor reference the current prescription.</em></div>
+          </div>
+          <button type="button" className="btn btn-ghost" onClick={onReset}>Submit another request</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Review (last step in stepped layout)
+// ────────────────────────────────────────────────────────────────────
+
+function ReviewSummary({ isHome, data }) {
+  const row = (k, v) => v ? (
+    <div className="rv-row"><span className="rv-k">{k}</span><span className="rv-v">{v}</span></div>
+  ) : null;
+  return (
+    <section className="fs">
+      <header className="fs-hd">
+        <span className="fs-num">06</span>
+        <div>
+          <h3 className="fs-title">Quick review</h3>
+          <p className="fs-sub">Make sure this looks right, you can go back to edit anything.</p>
+        </div>
+      </header>
+      <div className="rv">
+        <div className="rv-group">
+          <div className="rv-title">You</div>
+          {row("Name", data.requesterName)}
+          {row("Phone", data.requesterPhone)}
+          {row("Email", data.requesterEmail)}
+          {row("Role", data.requesterRole)}
+          {row("Best contact", data.bestContact)}
+        </div>
+        <div className="rv-group">
+          <div className="rv-title">Patient</div>
+          {row("Name", data.patientFirst)}
+          {row("Age range", data.patientAgeRange)}
+          {row("Mobility", data.mobility)}
+          {row("Cognitive", data.cognitive)}
+          {row("Language", data.language)}
+        </div>
+        <div className="rv-group">
+          <div className="rv-title">{isHome ? "Home" : "Facility"}</div>
+          {!isHome && row("Facility", data.facilityName)}
+          {!isHome && row("Type", data.facilityType)}
+          {isHome && row("Type", data.residenceType)}
+          {row("City", data.city)}
+          {row("State", data.stateAbbr)}
+          {row("ZIP", data.zip)}
+          {row("Access notes", data.accessNotes)}
+        </div>
+        <div className="rv-group">
+          <div className="rv-title">Visit</div>
+          {row("Preferred day", data.preferredDay)}
+          {row("Preferred time", data.preferredTime)}
+          {row("Notes", data.notes)}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Inline icons (no external libs)
+// ────────────────────────────────────────────────────────────────────
+
+function HomeIcon() {
+  return (
+    <svg viewBox="0 0 32 32" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 14L16 4l12 10" />
+      <path d="M7 12v14h18V12" />
+      <path d="M13 26v-7h6v7" />
+    </svg>
+  );
+}
+function BuildingIcon() {
+  return (
+    <svg viewBox="0 0 32 32" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 28V8l11-3v23" />
+      <path d="M16 28V12l11 3v13" />
+      <path d="M9 12h2M9 17h2M9 22h2" />
+      <path d="M20 18h2M20 22h2" />
+      <path d="M3 28h26" />
+    </svg>
+  );
+}
+
+Object.assign(window, { AdaptiveRequestForm });
+
+

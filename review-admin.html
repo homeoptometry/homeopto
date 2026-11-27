@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review Admin | Home Optometry</title>
+<meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="form.css">
+<link rel="stylesheet" href="site.css">
+<style>
+.ad-wrap{max-width:1000px;margin:0 auto;padding:56px 28px 120px;display:grid;gap:32px}
+.ad-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.ad-row label{flex:1;min-width:220px}
+.ad-h{font-size:20px;font-weight:600;margin:0 0 6px}
+.ad-sub{color:var(--muted);font-size:14px;margin:0 0 20px}
+.ad-list{display:grid;gap:0;margin-top:8px}
+.ad-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 0;border-top:1px solid var(--line);font-size:14px}
+.ad-item code{font-size:12px;color:var(--muted);word-break:break-all}
+.ad-tag{font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--line);color:var(--ink-2)}
+.ad-tag.pending{background:#fff1d6;color:#8a5a12}.ad-tag.approved{background:var(--tint);color:var(--accent-ink)}.ad-tag.open{background:var(--tint);color:var(--accent-ink)}
+.ad-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.ad-acts .hs-btn{padding:8px 16px;font-size:13px}
+.ad-rev blockquote{margin:6px 0;color:var(--ink)}
+.ad-empty{color:var(--muted);font-size:14px;padding:14px 0;border-top:1px solid var(--line)}
+.ad-flash{font-size:13px;color:var(--accent-ink);font-weight:600}
+</style>
+</head>
+<body>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#34e5eb"/><text x="50" y="64" font-family="Poppins,sans-serif" font-size="42" font-weight="700" fill="#fff" text-anchor="middle">HO</text></svg></template>
+<nav class="hs-nav"><div class="hs-wrap"><a href="index.html"><img src="images/logo.webp" alt="Home Optometry"></a><div class="hs-links"><span style="font-size:13px;color:var(--muted);font-weight:600">Review admin · staff only</span></div></div></nav>
+<main class="ad-wrap" data-screen-label="Review admin">
+<section class="hs-panel">
+<h2 class="ad-h">Invite a verified patient</h2>
+<p class="ad-sub">Each link is unique and works once. Use an internal label only, never the patient's full name or health details.</p>
+<form class="ad-row hs-form" id="mk" style="display:flex">
+<label>Internal label<input class="ip" id="label" placeholder="e.g. Visit 11/24, Sunrise ALF, Rm 12" required></label>
+<button class="hs-btn" type="submit">Create link</button>
+</form>
+<div class="ad-list" id="links"></div>
+</section>
+<section class="hs-panel">
+<h2 class="ad-h">Moderate reviews</h2>
+<p class="ad-sub">Nothing appears on the website until you approve it. Remove anything that mentions medical details.</p>
+<div class="ad-list" id="revs"></div>
+</section>
+</main>
+<script src="config.js"></script>
+<script src="reviews.js"></script>
+<script>
+const S=HOReviewStore,esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const base=location.href.replace(/[^/]*$/,'')+'review.html?t=';
+async function draw(){
+  const L=await S.links(),R=await S.all();
+  document.getElementById('links').innerHTML=L.length?L.map(l=>`<div class="ad-item"><div><strong>${esc(l.label)}</strong> <span class="ad-tag ${l.used?'':'open'}">${l.used?'Used':'Unused'}</span><br><code>${base+l.token}</code></div><div class="ad-acts">${l.used?'':`<button class="hs-btn sec" data-copy="${l.token}">Copy link</button><a class="hs-btn sec" style="text-decoration:none" href="mailto:?subject=${encodeURIComponent('Share your Home Optometry experience')}&body=${encodeURIComponent('Thank you for choosing Home Optometry. If you have a moment, we would be grateful for a short review of your visit:\n\n'+base+l.token+'\n\nThis link is personal to you and works once.')}">Email</a><a class="hs-btn sec" style="text-decoration:none" href="sms:?&body=${encodeURIComponent('Thank you for choosing Home Optometry! Share a quick review of your visit: '+base+l.token)}">Text</a>`}</div></div>`).join(''):'<div class="ad-empty">No links yet.</div>';
+  document.getElementById('revs').innerHTML=R.length?R.map(r=>`<div class="ad-item ad-rev"><div><span class="ad-tag ${r.status}">${r.status}</span> <strong>${'★'.repeat(r.rating)}</strong> · ${esc(r.name)}, ${esc(r.role)}${r.state?' · '+esc(r.state):''} · <span style="color:var(--muted)">${esc(r.label)}</span><blockquote>${esc(r.text)}</blockquote></div><div class="ad-acts">${r.status!=='approved'?`<button class="hs-btn" data-mod="${r.id}" data-s="approved">Approve</button>`:''}${r.status!=='hidden'?`<button class="hs-btn sec" data-mod="${r.id}" data-s="hidden">${r.status==='approved'?'Unpublish':'Hide'}</button>`:''}</div></div>`).join(''):'<div class="ad-empty">No reviews submitted yet.</div>';
+}
+document.getElementById('mk').onsubmit=async e=>{e.preventDefault();const i=document.getElementById('label');if(!i.value.trim())return;await S.createLink(i.value.trim());i.value='';draw();};
+document.addEventListener('click',async e=>{
+  const c=e.target.closest('[data-copy]');if(c){await navigator.clipboard?.writeText(base+c.dataset.copy).catch(()=>{});c.textContent='Copied';setTimeout(draw,1200);}
+  const m=e.target.closest('[data-mod]');if(m){await S.moderate(m.dataset.mod,m.dataset.s);draw();}
+});
+(function(){if(HO_REVIEWS.endpoint&&!HO_REVIEWS.adminKey){const k=prompt('Admin key');if(k){sessionStorage.setItem('ho_admin_key',k);HO_REVIEWS.adminKey=k;}}draw();})();
+</script>
+</body>
+</html>

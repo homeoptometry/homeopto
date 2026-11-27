@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leave a Review | Home Optometry</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="images/favicon.ico" type="image/x-icon">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="form.css">
+<link rel="stylesheet" href="site.css">
+<style>
+.rv-wrap{max-width:720px;margin:0 auto;padding:72px 28px 120px}
+.rv-stars{display:flex;gap:6px}
+.rv-stars button{appearance:none;border:0;background:none;font-size:36px;line-height:1;color:var(--line-2);cursor:pointer;padding:4px}
+.rv-stars button.on{color:var(--accent-2)}
+.rv-state{text-align:center;padding:24px 0}
+.rv-state h2{font-size:28px;font-weight:600;margin:0 0 10px}
+.rv-state p{color:var(--muted);margin:0 auto;max-width:46ch}
+.rv-auth{background:var(--warm);border:1px solid #f6dfca;border-radius:var(--radius-sm);padding:16px 18px;color:#5a3e22;font-size:13.5px;line-height:1.55}
+.rv-auth strong{color:#3d2814}
+</style>
+</head>
+<body>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#34e5eb"/><text x="50" y="64" font-family="Poppins,sans-serif" font-size="42" font-weight="700" fill="#fff" text-anchor="middle">HO</text></svg></template>
+<nav class="hs-nav"><div class="hs-wrap"><a href="index.html"><img src="images/logo.webp" alt="Home Optometry"></a><div class="hs-links"><a href="index.html" class="hs-cta">Back to site</a></div></div></nav>
+<main class="rv-wrap" data-screen-label="Leave a review">
+<p class="hs-eyebrow">Patient review</p>
+<h1 class="hs-h2">How was your visit?</h1>
+<p class="hs-lede" style="margin-bottom:32px">Thank you for trusting us with your care. Your review helps other families find on-site eye care.</p>
+<div class="hs-panel" id="rv-panel"></div>
+</main>
+<script src="config.js"></script>
+<script src="reviews.js"></script>
+<script>
+const panel=document.getElementById('rv-panel');
+const t=new URLSearchParams(location.search).get('t');
+const S={rating:0};
+function stateView(h,p){panel.innerHTML=`<div class="rv-state"><h2>${h}</h2><p>${p}</p></div>`}
+function formView(){
+  panel.innerHTML=`<form class="hs-form" id="rv-form" novalidate>
+<label class="full">Your rating<div class="rv-stars" id="stars">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="${n} star${n>1?'s':''}">★</button>`).join('')}</div></label>
+<label class="full">Your review<textarea class="ip ip-area" rows="5" id="text" maxlength="800" placeholder="What stood out about your visit?"></textarea><span class="hint">Please don't include diagnoses, medications, or other medical details.</span></label>
+<label>Name to display<input class="ip" id="name" placeholder="e.g. Linda M."><span class="hint">First name and last initial is plenty.</span></label>
+<label>You are the<select class="ip" id="role"><option>Patient</option><option>Daughter of patient</option><option>Son of patient</option><option>Spouse of patient</option><option>Family member</option><option>Caregiver</option><option>Facility staff</option></select></label>
+<label>State<select class="ip" id="state"><option value="">Prefer not to say</option><option>AZ</option><option>CA</option><option>CO</option><option>NY</option><option>UT</option></select></label>
+<div class="full rv-auth"><strong>Authorization to publish.</strong> By checking the box below, I authorize Home Optometry to publish my review, display name, and state on homeoptometry.com. I understand this confirms I was a patient (or represent one), that I'm not required to give this authorization to receive care, and that I may revoke it at any time by emailing info@homeoptometry.com.</div>
+<label class="full hs-check"><input type="checkbox" id="auth"><span>I authorize Home Optometry to publish this review.</span></label>
+<div class="full" style="display:flex;justify-content:flex-end"><button class="hs-btn" id="submit" type="submit" disabled>Submit review</button></div>
+</form>`;
+  const f=document.getElementById('rv-form'),btn=document.getElementById('submit');
+  const sync=()=>{btn.disabled=!(S.rating&&f.text.value.trim().length>=10&&f.name.value.trim()&&f.auth.checked)};
+  document.querySelectorAll('#stars button').forEach(b=>b.onclick=()=>{S.rating=+b.dataset.n;document.querySelectorAll('#stars button').forEach(x=>x.classList.toggle('on',+x.dataset.n<=S.rating));sync()});
+  f.addEventListener('input',sync);f.addEventListener('change',sync);
+  f.onsubmit=async e=>{e.preventDefault();if(btn.disabled)return;btn.disabled=true;btn.textContent='Sending…';
+    const r=await HOReviewStore.submit(t,{rating:S.rating,text:f.text.value.trim(),name:f.name.value.trim(),role:f.role.value,state:f.state.value,authorized:true});
+    r.ok?stateView('Thank you.','Your review has been received. Once our team reviews it, it will appear on our website.'):stateView('Something went wrong.','This link may have already been used. Please contact info@homeoptometry.com.');};
+}
+(async()=>{
+  if(!t)return stateView('This page needs a personal link.','Reviews are by invitation only, so every review comes from a verified patient or family. If you\u2019d like to leave one, email info@homeoptometry.com and we\u2019ll send you a link.');
+  const v=await HOReviewStore.validate(t);
+  if(v.ok)formView();else if(v.used)stateView('This link has already been used.','Each review link works once. Thank you for sharing your experience!');else stateView('This link isn\u2019t valid.','It may have expired or been mistyped. Please contact info@homeoptometry.com for a new one.');
+})();
+</script>
+</body>
+</html>
