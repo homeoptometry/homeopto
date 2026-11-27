@@ -7,8 +7,8 @@
 <meta name="description" content="Licensed optometrists interested in providing mobile, on-site eye care to seniors can join the Home Optometry network.">
 <link rel="icon" href="images/favicon.ico" type="image/x-icon">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form.css">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="form.css?v=4">
+<link rel="stylesheet" href="site.css?v=4">
 <style>
 .op-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin-top:48px}
 .op-grid h3{font-size:18px;font-weight:600;margin:0 0 10px;padding-top:18px;border-top:2px solid var(--accent)}
@@ -128,7 +128,7 @@
 </div>
 </section>
 <footer class="hs-foot"><div class="hs-wrap"><img src="images/logo.webp" alt="Home Optometry"><a href="index.html">homeoptometry.com</a><span>© 2026 Community Eye Care, PLLC</span></div></footer>
-<script src="config.js"></script>
+<script src="config.js?v=4"></script>
 <script>
 const chips=(id,opts,multi)=>{const el=document.getElementById(id),sel=new Set();el.innerHTML=opts.map(o=>`<button type="button" class="chip" data-v="${o}">${o}</button>`).join('');el.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const v=b.dataset.v;if(!multi){sel.clear();el.querySelectorAll('.chip').forEach(c=>c.classList.remove('chip-on'))}sel.has(v)?sel.delete(v):sel.add(v);b.classList.toggle('chip-on',sel.has(v));sync()};return sel};
 const avail=chips('avail',['Full-time','Part-time','A few days a month','Exploring'],false);
@@ -147,5 +147,6 @@ f.onsubmit=async e=>{e.preventDefault();if(btn.disabled)return;
   catch(err){btn.disabled=false;btn.textContent='Send';alert('Sorry, that didn\u2019t go through. Please try again or email info@homeoptometry.com.');}
 };
 </script>
+<script src="nav.js?v=4"></script>
 </body>
 </html>

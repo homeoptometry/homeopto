@@ -99,7 +99,7 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
   const [requesterName, setRequesterName] = useState("");
   const [requesterEmail, setRequesterEmail] = useState("");
   const [requesterPhone, setRequesterPhone] = useState("");
-  const [bestContact, setBestContact] = useState("Phone");
+  const [bestContact, setBestContact] = useState("Email");
 
   // Patient
   const [patientFirst, setPatientFirst] = useState("");
@@ -133,17 +133,33 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
   const isHome = visitType === "home";
   const isFacility = visitType === "facility";
 
-  const canSubmit =
-    visitType &&
-    requesterName &&
-    requesterEmail &&
-    requesterPhone &&
-    patientFirst &&
-    (isFacility ? facilityName : residenceType) &&
-    city &&
-    stateAbbr &&
-    (detail !== "full" || caregiverAck) &&
-    consent;
+  const accessText = accessNotes.replace(/^STAIRS:.*?;\s*/, "").trim();
+  const filled = (v) => !!String(v || "").trim();
+  const checks = [
+    ["visit location", filled(visitType)],
+    ["your role", filled(requesterRole)],
+    ["your name", filled(requesterName)],
+    ["best contact", filled(bestContact)],
+    ["phone", filled(requesterPhone)],
+    ["email", /\S+@\S+\.\S+/.test(requesterEmail)],
+    ["patient's first name", filled(patientFirst)],
+    ["age range", filled(patientAgeRange)],
+    ["mobility", filled(mobility)],
+    ["cognitive status", filled(cognitive)],
+    ...(detail === "full" ? [["primary language", filled(language)], ["glasses", filled(hasGlasses)], ["last eye exam", filled(lastExam)], ["caregiver confirmation", caregiverAck]] : []),
+    ...(isFacility
+      ? [["facility name", filled(facilityName)], ["facility type", filled(facilityType)], ["number of residents", filled(accessNotes)]]
+      : [["type of home", filled(residenceType)], ["stairs", accessNotes.startsWith("STAIRS:")], ["access details", filled(accessText)]]),
+    ["city", filled(city)],
+    ["state", filled(stateAbbr)],
+    ["ZIP code", /^\d{5}$/.test(zip)],
+    ["preferred day", filled(preferredDay)],
+    ["preferred time", filled(preferredTime)],
+    ["anything else", filled(notes)],
+    ["contact authorization", consent],
+  ];
+  const missing = visitType ? checks.filter(([, ok]) => !ok).map(([k]) => k) : [];
+  const canSubmit = !!visitType && missing.length === 0;
 
   // ── Stepped flow control ───────────────────────────────────
   const stepped = layout === "stepped";
@@ -254,8 +270,8 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
         <Field label="Your full name" required span={6}>
           <input className="ip" value={requesterName} onChange={(e) => setRequesterName(e.target.value)} placeholder="Jane Smith" />
         </Field>
-        <Field label="Best contact" span={6}>
-          <ChipGroup name="best" value={bestContact} onChange={setBestContact} options={["Phone", "Email", "Text", "Either"]} />
+        <Field label="Best contact" required span={6}>
+          <ChipGroup name="best" value={bestContact} onChange={setBestContact} options={["Email", "Phone", "Text", "Either"]} />
         </Field>
         <Field label="Phone" required span={6}>
           <input className="ip" type="tel" value={requesterPhone} onChange={(e) => setRequesterPhone(e.target.value)} placeholder="(555) 555-5555" />
@@ -280,28 +296,28 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
         <Field label="Patient's first name" required hint="Use a nickname if you prefer, full legal name collected at the visit." span={6}>
           <input className="ip" value={patientFirst} onChange={(e) => setPatientFirst(e.target.value)} placeholder="Robert" />
         </Field>
-        <Field label="Age range" span={6}>
+        <Field label="Age range" required span={6}>
           <ChipGroup name="age" value={patientAgeRange} onChange={setPatientAgeRange} options={["Under 65", "65–74", "75–84", "85+"]} />
         </Field>
 
-        <Field label="Mobility" span={6}>
+        <Field label="Mobility" required span={6}>
           <ChipGroup name="mob" value={mobility} onChange={setMobility} options={MOBILITY} />
         </Field>
-        <Field label="Cognitive status" span={6}>
+        <Field label="Cognitive status" required span={6}>
           <ChipGroup name="cog" value={cognitive} onChange={setCognitive} options={COGNITIVE} />
         </Field>
 
         {detail === "full" && (
           <>
-            <Field label="Primary language" span={6}>
+            <Field label="Primary language" required span={6}>
               <select className="ip" value={language} onChange={(e) => setLanguage(e.target.value)}>
                 {LANGUAGES.map((l) => <option key={l}>{l}</option>)}
               </select>
             </Field>
-            <Field label="Currently wears glasses?" span={6}>
+            <Field label="Currently wears glasses?" required span={6}>
               <ChipGroup name="glasses" value={hasGlasses} onChange={setHasGlasses} options={["Yes, wants update", "Yes, happy with current", "No", "Unsure"]} />
             </Field>
-            <Field label="Approximate last eye exam" span={6}>
+            <Field label="Approximate last eye exam" required span={12}>
               <ChipGroup name="last" value={lastExam} onChange={setLastExam} options={["Within 1 year", "1–3 years", "3+ years", "Don't know"]} />
             </Field>
             <div className="field span-12">
@@ -334,7 +350,7 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
             options={["Single-family home", "Apartment / condo", "Mobile or manufactured home", "Board & care", "Other"]}
           />
         </Field>
-        <Field label="Stairs to reach exam area?" span={6}>
+        <Field label="Stairs to reach exam area?" required span={6}>
           <ChipGroup name="stair" value={accessNotes.includes("STAIRS:") ? accessNotes.split("STAIRS:")[1].split(";")[0].trim() : ""}
             onChange={(v) => setAccessNotes(`STAIRS: ${v}; ${accessNotes.replace(/STAIRS:.*?;\s*/, "")}`)}
             options={["None / ground floor", "Few steps to entry", "Elevator available", "Stairs only"]} />
@@ -350,11 +366,11 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
             <option value="Other">Other</option>
           </select>
         </Field>
-        <Field label="ZIP code" span={4}>
+        <Field label="ZIP code" required span={4}>
           <input className="ip" inputMode="numeric" maxLength={5} value={zip} onChange={(e) => setZip(e.target.value.replace(/\D/g, ""))} placeholder="95814" />
         </Field>
 
-        <Field label="Anything we should know about getting in?" hint="Parking, gate codes, pets, where to find a flat surface for equipment, best entrance, etc." span={12}>
+        <Field label="Anything we should know about getting in?" required hint="Parking, gate codes, pets, where to find a flat surface for equipment, best entrance, etc." span={12}>
           <textarea className="ip ip-area" rows={3} value={accessNotes.replace(/^STAIRS:.*?;\s*/, "")} onChange={(e) => {
             const stairs = accessNotes.startsWith("STAIRS:") ? accessNotes.split(";")[0] + "; " : "";
             setAccessNotes(stairs + e.target.value);
@@ -391,10 +407,10 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
             <option value="Other">Other</option>
           </select>
         </Field>
-        <Field label="ZIP code" span={4}>
+        <Field label="ZIP code" required span={4}>
           <input className="ip" inputMode="numeric" maxLength={5} value={zip} onChange={(e) => setZip(e.target.value.replace(/\D/g, ""))} placeholder="95814" />
         </Field>
-        <Field label="Approximate number of residents to be seen" span={12}>
+        <Field label="Approximate number of residents to be seen" required span={12}>
           <ChipGroup name="cnt" value={accessNotes} onChange={setAccessNotes} options={["1 resident", "2–5", "6–15", "15+", "Not sure yet"]} />
         </Field>
       </div>
@@ -411,13 +427,13 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
         </div>
       </header>
       <div className="fs-grid">
-        <Field label="Preferred day of the week" span={6} hint="A guideline, we work with your schedule.">
+        <Field label="Preferred day of the week" required span={6} hint="A guideline, we work with your schedule.">
           <ChipGroup name="day" value={preferredDay} onChange={setPreferredDay} options={DAYS} />
         </Field>
-        <Field label="Preferred time of day" span={6} hint={isHome ? "Many homebound patients do best after morning routines and meds." : "We can also do staggered slots across a half-day."}>
+        <Field label="Preferred time of day" required span={6} hint={isHome ? "Many homebound patients do best after morning routines and meds." : "We can also do staggered slots across a half-day."}>
           <ChipGroup name="time" value={preferredTime} onChange={setPreferredTime} options={TIMES} />
         </Field>
-        <Field label="Anything else?" span={12} hint="Please do not include sensitive medical history here, we'll collect that over a secure phone call.">
+        <Field label="Anything else?" required span={12} hint="Please do not include sensitive medical history here, we'll collect that over a secure phone call.">
           <textarea className="ip ip-area" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={isHome ? "e.g. Mom is more alert in the mornings, has hearing aids, prefers female doctor if possible." : "e.g. We have a sunroom we can use for exams, prefer Tuesdays/Thursdays."} />
         </Field>
       </div>
@@ -521,6 +537,8 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
                   <span>Online requests are temporarily unavailable. Please email your request to {(window.HO_CONFIG || {}).fallbackEmail || "info@homeoptometry.com"}.</span>
                   <a className="btn btn-primary" href={mailto} style={{ textDecoration: "none" }}>Open email with my request</a>
                 </div>
+              ) : missing.length > 0 ? (
+                <div className="reply-promise" style={{ textAlign: "right", maxWidth: "48ch", marginLeft: "auto" }}>Please complete: {missing.join(", ")}.</div>
               ) : (
                 <div className="reply-promise" role={sendError ? "alert" : undefined} style={sendError ? { color: "var(--accent-2)" } : undefined}>{sendError || "We typically respond within 1 week."}</div>
               )}

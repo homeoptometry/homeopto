@@ -96,7 +96,7 @@ function AdaptiveRequestForm({
   const [requesterName, setRequesterName] = useState("");
   const [requesterEmail, setRequesterEmail] = useState("");
   const [requesterPhone, setRequesterPhone] = useState("");
-  const [bestContact, setBestContact] = useState("Phone");
+  const [bestContact, setBestContact] = useState("Email");
   const [patientFirst, setPatientFirst] = useState("");
   const [patientAgeRange, setPatientAgeRange] = useState("");
   const [language, setLanguage] = useState("English");
@@ -119,7 +119,11 @@ function AdaptiveRequestForm({
   const [consent, setConsent] = useState(false);
   const isHome = visitType === "home";
   const isFacility = visitType === "facility";
-  const canSubmit = visitType && requesterName && requesterEmail && requesterPhone && patientFirst && (isFacility ? facilityName : residenceType) && city && stateAbbr && (detail !== "full" || caregiverAck) && consent;
+  const accessText = accessNotes.replace(/^STAIRS:.*?;\s*/, "").trim();
+  const filled = v => !!String(v || "").trim();
+  const checks = [["visit location", filled(visitType)], ["your role", filled(requesterRole)], ["your name", filled(requesterName)], ["best contact", filled(bestContact)], ["phone", filled(requesterPhone)], ["email", /\S+@\S+\.\S+/.test(requesterEmail)], ["patient's first name", filled(patientFirst)], ["age range", filled(patientAgeRange)], ["mobility", filled(mobility)], ["cognitive status", filled(cognitive)], ...(detail === "full" ? [["primary language", filled(language)], ["glasses", filled(hasGlasses)], ["last eye exam", filled(lastExam)], ["caregiver confirmation", caregiverAck]] : []), ...(isFacility ? [["facility name", filled(facilityName)], ["facility type", filled(facilityType)], ["number of residents", filled(accessNotes)]] : [["type of home", filled(residenceType)], ["stairs", accessNotes.startsWith("STAIRS:")], ["access details", filled(accessText)]]), ["city", filled(city)], ["state", filled(stateAbbr)], ["ZIP code", /^\d{5}$/.test(zip)], ["preferred day", filled(preferredDay)], ["preferred time", filled(preferredTime)], ["anything else", filled(notes)], ["contact authorization", consent]];
+  const missing = visitType ? checks.filter(([, ok]) => !ok).map(([k]) => k) : [];
+  const canSubmit = !!visitType && missing.length === 0;
   const stepped = layout === "stepped";
   const steps = isHome ? ["Visit type", "Patient", "Home & access", "Scheduling", "Review"] : isFacility ? ["Visit type", "Patient", "Facility", "Scheduling", "Review"] : ["Visit type", "Patient", "Location", "Scheduling", "Review"];
   function next() {
@@ -258,12 +262,13 @@ function AdaptiveRequestForm({
     placeholder: "Jane Smith"
   })), React.createElement(Field, {
     label: "Best contact",
+    required: true,
     span: 6
   }, React.createElement(ChipGroup, {
     name: "best",
     value: bestContact,
     onChange: setBestContact,
-    options: ["Phone", "Email", "Text", "Either"]
+    options: ["Email", "Phone", "Text", "Either"]
   })), React.createElement(Field, {
     label: "Phone",
     required: true,
@@ -309,6 +314,7 @@ function AdaptiveRequestForm({
     placeholder: "Robert"
   })), React.createElement(Field, {
     label: "Age range",
+    required: true,
     span: 6
   }, React.createElement(ChipGroup, {
     name: "age",
@@ -317,6 +323,7 @@ function AdaptiveRequestForm({
     options: ["Under 65", "65–74", "75–84", "85+"]
   })), React.createElement(Field, {
     label: "Mobility",
+    required: true,
     span: 6
   }, React.createElement(ChipGroup, {
     name: "mob",
@@ -325,6 +332,7 @@ function AdaptiveRequestForm({
     options: MOBILITY
   })), React.createElement(Field, {
     label: "Cognitive status",
+    required: true,
     span: 6
   }, React.createElement(ChipGroup, {
     name: "cog",
@@ -333,6 +341,7 @@ function AdaptiveRequestForm({
     options: COGNITIVE
   })), detail === "full" && React.createElement(React.Fragment, null, React.createElement(Field, {
     label: "Primary language",
+    required: true,
     span: 6
   }, React.createElement("select", {
     className: "ip",
@@ -342,6 +351,7 @@ function AdaptiveRequestForm({
     key: l
   }, l)))), React.createElement(Field, {
     label: "Currently wears glasses?",
+    required: true,
     span: 6
   }, React.createElement(ChipGroup, {
     name: "glasses",
@@ -350,7 +360,8 @@ function AdaptiveRequestForm({
     options: ["Yes, wants update", "Yes, happy with current", "No", "Unsure"]
   })), React.createElement(Field, {
     label: "Approximate last eye exam",
-    span: 6
+    required: true,
+    span: 12
   }, React.createElement(ChipGroup, {
     name: "last",
     value: lastExam,
@@ -390,6 +401,7 @@ function AdaptiveRequestForm({
     options: ["Single-family home", "Apartment / condo", "Mobile or manufactured home", "Board & care", "Other"]
   })), React.createElement(Field, {
     label: "Stairs to reach exam area?",
+    required: true,
     span: 6
   }, React.createElement(ChipGroup, {
     name: "stair",
@@ -421,6 +433,7 @@ function AdaptiveRequestForm({
     value: "Other"
   }, "Other"))), React.createElement(Field, {
     label: "ZIP code",
+    required: true,
     span: 4
   }, React.createElement("input", {
     className: "ip",
@@ -431,6 +444,7 @@ function AdaptiveRequestForm({
     placeholder: "95814"
   })), React.createElement(Field, {
     label: "Anything we should know about getting in?",
+    required: true,
     hint: "Parking, gate codes, pets, where to find a flat surface for equipment, best entrance, etc.",
     span: 12
   }, React.createElement("textarea", {
@@ -500,6 +514,7 @@ function AdaptiveRequestForm({
     value: "Other"
   }, "Other"))), React.createElement(Field, {
     label: "ZIP code",
+    required: true,
     span: 4
   }, React.createElement("input", {
     className: "ip",
@@ -510,6 +525,7 @@ function AdaptiveRequestForm({
     placeholder: "95814"
   })), React.createElement(Field, {
     label: "Approximate number of residents to be seen",
+    required: true,
     span: 12
   }, React.createElement(ChipGroup, {
     name: "cnt",
@@ -531,6 +547,7 @@ function AdaptiveRequestForm({
     className: "fs-grid"
   }, React.createElement(Field, {
     label: "Preferred day of the week",
+    required: true,
     span: 6,
     hint: "A guideline, we work with your schedule."
   }, React.createElement(ChipGroup, {
@@ -540,6 +557,7 @@ function AdaptiveRequestForm({
     options: DAYS
   })), React.createElement(Field, {
     label: "Preferred time of day",
+    required: true,
     span: 6,
     hint: isHome ? "Many homebound patients do best after morning routines and meds." : "We can also do staggered slots across a half-day."
   }, React.createElement(ChipGroup, {
@@ -549,6 +567,7 @@ function AdaptiveRequestForm({
     options: TIMES
   })), React.createElement(Field, {
     label: "Anything else?",
+    required: true,
     span: 12,
     hint: "Please do not include sensitive medical history here, we'll collect that over a secure phone call."
   }, React.createElement("textarea", {
@@ -683,7 +702,14 @@ function AdaptiveRequestForm({
     style: {
       textDecoration: "none"
     }
-  }, "Open email with my request")) : React.createElement("div", {
+  }, "Open email with my request")) : missing.length > 0 ? React.createElement("div", {
+    className: "reply-promise",
+    style: {
+      textAlign: "right",
+      maxWidth: "48ch",
+      marginLeft: "auto"
+    }
+  }, "Please complete: ", missing.join(", "), ".") : React.createElement("div", {
     className: "reply-promise",
     role: sendError ? "alert" : undefined,
     style: sendError ? {

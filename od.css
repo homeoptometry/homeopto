@@ -59,3 +59,4 @@
 .od-center{display:flex;justify-content:center}
 .od-center .od-vids{width:100%;max-width:760px;margin-top:0}
 .ess-eq{padding-bottom:0}
+@media (max-width:760px){.ess-hero p{text-align:left;hyphens:manual}}

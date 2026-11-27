@@ -7,8 +7,8 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="images/favicon.ico" type="image/x-icon">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form.css">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="form.css?v=4">
+<link rel="stylesheet" href="site.css?v=4">
 <style>
 .rv-wrap{max-width:720px;margin:0 auto;padding:72px 28px 120px}
 .rv-stars{display:flex;gap:6px}
@@ -30,8 +30,8 @@
 <p class="hs-lede" style="margin-bottom:32px">Thank you for trusting us with your care. Your review helps other families find on-site eye care.</p>
 <div class="hs-panel" id="rv-panel"></div>
 </main>
-<script src="config.js"></script>
-<script src="reviews.js"></script>
+<script src="config.js?v=4"></script>
+<script src="reviews.js?v=4"></script>
 <script>
 const panel=document.getElementById('rv-panel');
 const t=new URLSearchParams(location.search).get('t');
@@ -62,5 +62,6 @@ function formView(){
   if(v.ok)formView();else if(v.used)stateView('This link has already been used.','Each review link works once. Thank you for sharing your experience!');else stateView('This link isn\u2019t valid.','It may have expired or been mistyped. Please contact info@homeoptometry.com for a new one.');
 })();
 </script>
+<script src="nav.js?v=4"></script>
 </body>
 </html>
