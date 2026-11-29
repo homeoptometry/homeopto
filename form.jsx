@@ -447,7 +447,7 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
         </div>
         <div>
-          <strong>Your privacy.</strong> This is a request for a routine on-site eye exam, not a clinical intake. Please do not share medical history, diagnoses, or insurance details here. Our team will follow up by phone (or your preferred method), typically within 1 week, to discuss the visit. See our <a href="#" className="lnk">Notice of Privacy Practices</a>.
+          <strong>Your privacy.</strong> This is a request for a routine on-site eye exam, not a clinical intake. Please do not share medical history, diagnoses, or insurance details here. Our team will follow up by phone (or your preferred method), typically within 1 week, to discuss the visit. See our <a href="doc/notice-of-privacy-practices.pdf" target="_blank" rel="noopener" className="lnk">Notice of Privacy Practices</a>.
         </div>
       </div>
       <label className="consent">

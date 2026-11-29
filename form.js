@@ -596,7 +596,9 @@ function AdaptiveRequestForm({
   }), React.createElement("path", {
     d: "M9 12l2 2 4-4"
   }))), React.createElement("div", null, React.createElement("strong", null, "Your privacy."), " This is a request for a routine on-site eye exam, not a clinical intake. Please do not share medical history, diagnoses, or insurance details here. Our team will follow up by phone (or your preferred method), typically within 1 week, to discuss the visit. See our ", React.createElement("a", {
-    href: "#",
+    href: "doc/notice-of-privacy-practices.pdf",
+    target: "_blank",
+    rel: "noopener",
     className: "lnk"
   }, "Notice of Privacy Practices"), ".")), React.createElement("label", {
     className: "consent"
