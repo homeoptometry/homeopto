@@ -128,7 +128,7 @@
 </div>
 </section>
 <footer class="hs-foot"><div class="hs-wrap"><img src="images/logo.webp" alt="Home Optometry"><a href="index.html">homeoptometry.com</a><span>© 2026 Community Eye Care, PLLC</span></div></footer>
-<script src="config.js?v=4"></script>
+<script src="config.js?v=7"></script>
 <script>
 const chips=(id,opts,multi)=>{const el=document.getElementById(id),sel=new Set();el.innerHTML=opts.map(o=>`<button type="button" class="chip" data-v="${o}">${o}</button>`).join('');el.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const v=b.dataset.v;if(!multi){sel.clear();el.querySelectorAll('.chip').forEach(c=>c.classList.remove('chip-on'))}sel.has(v)?sel.delete(v):sel.add(v);b.classList.toggle('chip-on',sel.has(v));sync()};return sel};
 const avail=chips('avail',['Full-time','Part-time','A few days a month','Exploring'],false);
@@ -139,11 +139,12 @@ f.onsubmit=async e=>{e.preventDefault();if(btn.disabled)return;
   const done=()=>document.getElementById('op-panel').innerHTML='<div class="op-done"><h3>Thank you.</h3><p>We\u2019ve received your information and will be in touch soon.</p></div>';
   const cfg=window.HO_CONFIG||{};const d=Object.fromEntries(new FormData(f));
   const payload={action:'od_interest',formKey:cfg.formKey||'',...d,availability:[...avail].join(', ')};
-  if(!cfg.endpoint){const to=cfg.fallbackEmail||'info@homeoptometry.com';const body=['Name: '+d.name,'Email: '+d.email,'Phone: '+(d.phone||''),'Years in practice: '+(d.years||''),'Country: '+(d.country||''),'Licensed in: '+d.licensed,'Community: '+d.community,'Availability: '+payload.availability,'Notes: '+(d.notes||'')].join('\n');
+  const ep=cfg.odEndpoint;
+  if(!ep){const to=cfg.fallbackEmail||'info@homeoptometry.com';const body=['Name: '+d.name,'Email: '+d.email,'Phone: '+(d.phone||''),'Years in practice: '+(d.years||''),'Country: '+(d.country||''),'Licensed in: '+d.licensed,'Community: '+d.community,'Availability: '+payload.availability,'Notes: '+(d.notes||'')].join('\n');
     const href='mailto:'+to+'?subject='+encodeURIComponent('OD network interest: '+d.name)+'&body='+encodeURIComponent(body);
     document.getElementById('op-panel').innerHTML='<div class="op-done"><h3>Almost there.</h3><p>Online submissions are temporarily unavailable. Please email your information to '+to+'.</p><p style="margin-top:20px"><a class="hs-btn" href="'+href+'">Open email with my details</a></p></div>';return;}
   btn.disabled=true;btn.textContent='Sending…';
-  try{const r=await fetch(cfg.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});const o=await r.json();if(!o.ok)throw 0;done();}
+  try{const r=await fetch(ep,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});const o=await r.json();if(!o.ok)throw 0;done();}
   catch(err){btn.disabled=false;btn.textContent='Send';alert('Sorry, that didn\u2019t go through. Please try again or email info@homeoptometry.com.');}
 };
 </script>
