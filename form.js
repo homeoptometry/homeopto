@@ -137,6 +137,7 @@ function AdaptiveRequestForm({
   const [mailto, setMailto] = useState("");
   const hpRef = useRef(null);
   async function handleSubmit(e) {
+    setMailto("");
     e.preventDefault();
     if (!canSubmit || sending) return;
     const cfg = window.HO_CONFIG || {};
@@ -171,10 +172,13 @@ function AdaptiveRequestForm({
       notes,
       consent
     };
-    if (!cfg.endpoint) {
+    const buildMailto = () => {
       const to = cfg.fallbackEmail || "info@homeoptometry.com";
       const lines = [["Visit type", visitType], ["Requester", requesterName], ["Role", requesterRole], ["Phone", requesterPhone], ["Email", requesterEmail], ["Best contact", bestContact], ["Patient first name", patientFirst], ["Age range", patientAgeRange], ["Language", language], ["Mobility", mobility], ["Cognitive", cognitive], ["Glasses", hasGlasses], ["Last exam", lastExam], ["Reason", reason], ["Facility", facilityName], ["Facility type", facilityType], ["Residence", residenceType], ["City", city], ["State", stateAbbr], ["ZIP", zip], ["Access notes", accessNotes], ["Preferred day", preferredDay], ["Preferred time", preferredTime], ["Notes", notes]].filter(([, v]) => v && String(v).trim()).map(([k, v]) => k + ": " + v);
-      setMailto("mailto:" + to + "?subject=" + encodeURIComponent("Visit request: " + city + ", " + stateAbbr) + "&body=" + encodeURIComponent(lines.join("\n")));
+      return "mailto:" + to + "?subject=" + encodeURIComponent("Visit request: " + city + ", " + stateAbbr) + "&body=" + encodeURIComponent(lines.join("\n"));
+    };
+    if (!cfg.endpoint) {
+      setMailto(buildMailto());
       return;
     }
     setSending(true);
@@ -191,7 +195,9 @@ function AdaptiveRequestForm({
       if (!out.ok) throw new Error(out.error || "failed");
       setSubmitted(true);
     } catch (err) {
-      setSendError("We couldn't send your request. Please try again, or email info@homeoptometry.com.");
+      console.error("Form send failed:", err && err.message);
+      setSendError("We couldn't send your request. Please try again, or email it to us instead.");
+      setMailto(buildMailto());
     } finally {
       setSending(false);
     }
@@ -698,7 +704,7 @@ function AdaptiveRequestForm({
       justifyItems: "end",
       textAlign: "right"
     }
-  }, React.createElement("span", null, "Online requests are temporarily unavailable. Please email your request to ", (window.HO_CONFIG || {}).fallbackEmail || "info@homeoptometry.com", "."), React.createElement("a", {
+  }, React.createElement("span", null, sendError || "Online requests are temporarily unavailable. Please email your request to " + ((window.HO_CONFIG || {}).fallbackEmail || "info@homeoptometry.com") + "."), React.createElement("a", {
     className: "btn btn-primary",
     href: mailto,
     style: {
@@ -711,7 +717,7 @@ function AdaptiveRequestForm({
       maxWidth: "48ch",
       marginLeft: "auto"
     }
-  }, "Please complete: ", missing.join(", "), ".") : React.createElement("div", {
+  }, React.createElement("strong", null, "Please answer every field to send your request."), React.createElement("br", null), "Still needed: ", missing.join(", "), ".") : React.createElement("div", {
     className: "reply-promise",
     role: sendError ? "alert" : undefined,
     style: sendError ? {
