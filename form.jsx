@@ -21,6 +21,23 @@ const LANGUAGES = ["English", "Spanish", "Mandarin", "Cantonese", "Vietnamese", 
 const TIMES = ["Morning (8–11 AM)", "Midday (11 AM–2 PM)", "Afternoon (2–5 PM)", "Flexible"];
 
 const STATES = ["AZ", "CA", "CO", "NY", "UT"];
+
+let zipIndex = null;
+function lookupZip(z) {
+  const load = zipIndex ? Promise.resolve(zipIndex) : fetch("zips.txt?v=1").then((r) => r.text()).then((txt) => {
+    const m = {};
+    txt.trim().split("\n").forEach((line) => {
+      const [st, rest] = line.split("|");
+      (rest || "").split(";").forEach((seg) => {
+        const i = seg.lastIndexOf(":");
+        const c = seg.slice(0, i);
+        seg.slice(i + 1).split(",").forEach((zz) => { if (!m[zz]) m[zz] = [c, st]; });
+      });
+    });
+    return (zipIndex = m);
+  });
+  return load.then((m) => m[z] || null).catch(() => null);
+}
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Any weekday"];
 
 // ────────────────────────────────────────────────────────────────────
@@ -120,6 +137,15 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
   const [stateAbbr, setStateAbbr] = useState("");
   const [zip, setZip] = useState("");
   const [accessNotes, setAccessNotes] = useState("");
+  function onZip(v) {
+    const z = v.replace(/\D/g, "").slice(0, 5);
+    setZip(z);
+    if (z.length === 5) lookupZip(z).then((hit) => {
+      if (!hit) return;
+      setCity(hit[0]);
+      setStateAbbr(STATES.includes(hit[1]) ? hit[1] : "Other");
+    });
+  }
 
   // Scheduling
   const [preferredDay, setPreferredDay] = useState("");
@@ -149,7 +175,7 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
     ...(detail === "full" ? [["primary language", filled(language)], ["glasses", filled(hasGlasses)], ["last eye exam", filled(lastExam)], ["caregiver confirmation", caregiverAck]] : []),
     ...(isFacility
       ? [["facility name", filled(facilityName)], ["facility type", filled(facilityType)], ["number of residents", filled(accessNotes)]]
-      : [["type of home", filled(residenceType)], ["stairs", accessNotes.startsWith("STAIRS:")], ["access details", filled(accessText)]]),
+      : [["type of home", filled(residenceType)], ["stairs", accessNotes.startsWith("STAIRS:")]]),
     ["city", filled(city)],
     ["state", filled(stateAbbr)],
     ["ZIP code", /^\d{5}$/.test(zip)],
@@ -359,6 +385,9 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
             options={["None / ground floor", "Few steps to entry", "Elevator available", "Stairs only"]} />
         </Field>
 
+        <Field label="ZIP code" hint="City and state fill in automatically." required span={4}>
+          <input className="ip" inputMode="numeric" autoComplete="postal-code" maxLength={5} value={zip} onChange={(e) => onZip(e.target.value)} placeholder="95814" />
+        </Field>
         <Field label="City" required span={4}>
           <input className="ip" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Sacramento" />
         </Field>
@@ -368,16 +397,6 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
             {STATES.map((s) => <option key={s}>{s}</option>)}
             <option value="Other">Other</option>
           </select>
-        </Field>
-        <Field label="ZIP code" required span={4}>
-          <input className="ip" inputMode="numeric" maxLength={5} value={zip} onChange={(e) => setZip(e.target.value.replace(/\D/g, ""))} placeholder="95814" />
-        </Field>
-
-        <Field label="Anything we should know about getting in?" required hint="Parking, gate codes, pets, where to find a flat surface for equipment, best entrance, etc." span={12}>
-          <textarea className="ip ip-area" rows={3} value={accessNotes.replace(/^STAIRS:.*?;\s*/, "")} onChange={(e) => {
-            const stairs = accessNotes.startsWith("STAIRS:") ? accessNotes.split(";")[0] + "; " : "";
-            setAccessNotes(stairs + e.target.value);
-          }} placeholder="e.g. Park in driveway, ring bell, Mom's room is downstairs, table available next to the window." />
         </Field>
       </div>
     </section>
@@ -400,6 +419,9 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
             {LOCATION_TYPES_FACILITY.map((s) => <option key={s}>{s}</option>)}
           </select>
         </Field>
+        <Field label="ZIP code" hint="City and state fill in automatically." required span={4}>
+          <input className="ip" inputMode="numeric" autoComplete="postal-code" maxLength={5} value={zip} onChange={(e) => onZip(e.target.value)} placeholder="95814" />
+        </Field>
         <Field label="City" required span={5}>
           <input className="ip" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Sacramento" />
         </Field>
@@ -409,9 +431,6 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
             {STATES.map((s) => <option key={s}>{s}</option>)}
             <option value="Other">Other</option>
           </select>
-        </Field>
-        <Field label="ZIP code" required span={4}>
-          <input className="ip" inputMode="numeric" maxLength={5} value={zip} onChange={(e) => setZip(e.target.value.replace(/\D/g, ""))} placeholder="95814" />
         </Field>
         <Field label="Approximate number of residents to be seen" required span={12}>
           <ChipGroup name="cnt" value={accessNotes} onChange={setAccessNotes} options={["1 resident", "2–5", "6–15", "15+", "Not sure yet"]} />

@@ -13,6 +13,24 @@ const COGNITIVE = ["Alert & oriented", "Mild memory issues", "Moderate dementia"
 const LANGUAGES = ["English", "Spanish", "Mandarin", "Cantonese", "Vietnamese", "Korean", "Russian", "Other"];
 const TIMES = ["Morning (8–11 AM)", "Midday (11 AM–2 PM)", "Afternoon (2–5 PM)", "Flexible"];
 const STATES = ["AZ", "CA", "CO", "NY", "UT"];
+let zipIndex = null;
+function lookupZip(z) {
+  const load = zipIndex ? Promise.resolve(zipIndex) : fetch("zips.txt?v=1").then(r => r.text()).then(txt => {
+    const m = {};
+    txt.trim().split("\n").forEach(line => {
+      const [st, rest] = line.split("|");
+      (rest || "").split(";").forEach(seg => {
+        const i = seg.lastIndexOf(":");
+        const c = seg.slice(0, i);
+        seg.slice(i + 1).split(",").forEach(zz => {
+          if (!m[zz]) m[zz] = [c, st];
+        });
+      });
+    });
+    return zipIndex = m;
+  });
+  return load.then(m => m[z] || null).catch(() => null);
+}
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Any weekday"];
 function Field({
   label,
@@ -113,6 +131,15 @@ function AdaptiveRequestForm({
   const [stateAbbr, setStateAbbr] = useState("");
   const [zip, setZip] = useState("");
   const [accessNotes, setAccessNotes] = useState("");
+  function onZip(v) {
+    const z = v.replace(/\D/g, "").slice(0, 5);
+    setZip(z);
+    if (z.length === 5) lookupZip(z).then(hit => {
+      if (!hit) return;
+      setCity(hit[0]);
+      setStateAbbr(STATES.includes(hit[1]) ? hit[1] : "Other");
+    });
+  }
   const [preferredDay, setPreferredDay] = useState("");
   const [preferredTime, setPreferredTime] = useState("");
   const [notes, setNotes] = useState("");
@@ -121,7 +148,7 @@ function AdaptiveRequestForm({
   const isFacility = visitType === "facility";
   const accessText = accessNotes.replace(/^STAIRS:.*?;\s*/, "").trim();
   const filled = v => !!String(v || "").trim();
-  const checks = [["visit location", filled(visitType)], ["your role", filled(requesterRole)], ["your name", filled(requesterName)], ["best contact", filled(bestContact)], ["phone", filled(requesterPhone)], ["email", /\S+@\S+\.\S+/.test(requesterEmail)], ["patient's first name", filled(patientFirst)], ["age range", filled(patientAgeRange)], ["mobility", filled(mobility)], ["cognitive status", filled(cognitive)], ...(detail === "full" ? [["primary language", filled(language)], ["glasses", filled(hasGlasses)], ["last eye exam", filled(lastExam)], ["caregiver confirmation", caregiverAck]] : []), ...(isFacility ? [["facility name", filled(facilityName)], ["facility type", filled(facilityType)], ["number of residents", filled(accessNotes)]] : [["type of home", filled(residenceType)], ["stairs", accessNotes.startsWith("STAIRS:")], ["access details", filled(accessText)]]), ["city", filled(city)], ["state", filled(stateAbbr)], ["ZIP code", /^\d{5}$/.test(zip)], ["preferred day", filled(preferredDay)], ["preferred time", filled(preferredTime)], ["anything else", filled(notes)], ["contact authorization", consent]];
+  const checks = [["visit location", filled(visitType)], ["your role", filled(requesterRole)], ["your name", filled(requesterName)], ["best contact", filled(bestContact)], ["phone", filled(requesterPhone)], ["email", /\S+@\S+\.\S+/.test(requesterEmail)], ["patient's first name", filled(patientFirst)], ["age range", filled(patientAgeRange)], ["mobility", filled(mobility)], ["cognitive status", filled(cognitive)], ...(detail === "full" ? [["primary language", filled(language)], ["glasses", filled(hasGlasses)], ["last eye exam", filled(lastExam)], ["caregiver confirmation", caregiverAck]] : []), ...(isFacility ? [["facility name", filled(facilityName)], ["facility type", filled(facilityType)], ["number of residents", filled(accessNotes)]] : [["type of home", filled(residenceType)], ["stairs", accessNotes.startsWith("STAIRS:")]]), ["city", filled(city)], ["state", filled(stateAbbr)], ["ZIP code", /^\d{5}$/.test(zip)], ["preferred day", filled(preferredDay)], ["preferred time", filled(preferredTime)], ["anything else", filled(notes)], ["contact authorization", consent]];
   const missing = visitType ? checks.filter(([, ok]) => !ok).map(([k]) => k) : [];
   const canSubmit = !!visitType && missing.length === 0;
   const stepped = layout === "stepped";
@@ -415,6 +442,19 @@ function AdaptiveRequestForm({
     onChange: v => setAccessNotes(`STAIRS: ${v}; ${accessNotes.replace(/STAIRS:.*?;\s*/, "")}`),
     options: ["None / ground floor", "Few steps to entry", "Elevator available", "Stairs only"]
   })), React.createElement(Field, {
+    label: "ZIP code",
+    hint: "City and state fill in automatically.",
+    required: true,
+    span: 4
+  }, React.createElement("input", {
+    className: "ip",
+    inputMode: "numeric",
+    autoComplete: "postal-code",
+    maxLength: 5,
+    value: zip,
+    onChange: e => onZip(e.target.value),
+    placeholder: "95814"
+  })), React.createElement(Field, {
     label: "City",
     required: true,
     span: 4
@@ -437,32 +477,7 @@ function AdaptiveRequestForm({
     key: s
   }, s)), React.createElement("option", {
     value: "Other"
-  }, "Other"))), React.createElement(Field, {
-    label: "ZIP code",
-    required: true,
-    span: 4
-  }, React.createElement("input", {
-    className: "ip",
-    inputMode: "numeric",
-    maxLength: 5,
-    value: zip,
-    onChange: e => setZip(e.target.value.replace(/\D/g, "")),
-    placeholder: "95814"
-  })), React.createElement(Field, {
-    label: "Anything we should know about getting in?",
-    required: true,
-    hint: "Parking, gate codes, pets, where to find a flat surface for equipment, best entrance, etc.",
-    span: 12
-  }, React.createElement("textarea", {
-    className: "ip ip-area",
-    rows: 3,
-    value: accessNotes.replace(/^STAIRS:.*?;\s*/, ""),
-    onChange: e => {
-      const stairs = accessNotes.startsWith("STAIRS:") ? accessNotes.split(";")[0] + "; " : "";
-      setAccessNotes(stairs + e.target.value);
-    },
-    placeholder: "e.g. Park in driveway, ring bell, Mom's room is downstairs, table available next to the window."
-  })))) : React.createElement("section", {
+  }, "Other"))))) : React.createElement("section", {
     className: "fs"
   }, React.createElement("header", {
     className: "fs-hd"
@@ -496,6 +511,19 @@ function AdaptiveRequestForm({
   }, "Select\u2026"), LOCATION_TYPES_FACILITY.map(s => React.createElement("option", {
     key: s
   }, s)))), React.createElement(Field, {
+    label: "ZIP code",
+    hint: "City and state fill in automatically.",
+    required: true,
+    span: 4
+  }, React.createElement("input", {
+    className: "ip",
+    inputMode: "numeric",
+    autoComplete: "postal-code",
+    maxLength: 5,
+    value: zip,
+    onChange: e => onZip(e.target.value),
+    placeholder: "95814"
+  })), React.createElement(Field, {
     label: "City",
     required: true,
     span: 5
@@ -519,17 +547,6 @@ function AdaptiveRequestForm({
   }, s)), React.createElement("option", {
     value: "Other"
   }, "Other"))), React.createElement(Field, {
-    label: "ZIP code",
-    required: true,
-    span: 4
-  }, React.createElement("input", {
-    className: "ip",
-    inputMode: "numeric",
-    maxLength: 5,
-    value: zip,
-    onChange: e => setZip(e.target.value.replace(/\D/g, "")),
-    placeholder: "95814"
-  })), React.createElement(Field, {
     label: "Approximate number of residents to be seen",
     required: true,
     span: 12
