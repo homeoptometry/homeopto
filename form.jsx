@@ -24,7 +24,7 @@ const STATES = ["AZ", "CA", "CO", "NY", "UT"];
 
 let zipIndex = null;
 function lookupZip(z) {
-  const load = zipIndex ? Promise.resolve(zipIndex) : fetch("zips.txt?v=1").then((r) => r.text()).then((txt) => {
+  const load = zipIndex ? Promise.resolve(zipIndex) : fetch("zips.txt", { cache: "force-cache" }).then((r) => { if (!r.ok) throw new Error("zips.txt " + r.status); return r.text(); }).then((txt) => {
     const m = {};
     txt.trim().split("\n").forEach((line) => {
       const [st, rest] = line.split("|");
@@ -36,7 +36,7 @@ function lookupZip(z) {
     });
     return (zipIndex = m);
   });
-  return load.then((m) => m[z] || null).catch(() => null);
+  return load.then((m) => m[z] || null).catch((err) => { zipIndex = null; console.warn("ZIP lookup failed:", err); return null; });
 }
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Any weekday"];
 
