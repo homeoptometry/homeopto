@@ -268,16 +268,16 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
         ]}
       />
       {visitType && (
-        <div className="fs-grid">
-          <Field label="Your role" required span={6}>
+        <div className="fs-grid" style={{ marginTop: 28 }}>
+          <Field label="Your role" required span={12}>
             <ChipGroup
               name="role"
               value={requesterRole}
               onChange={setRequesterRole}
               options={
                 isHome
-                  ? ["Family member", "Caregiver", "Case manager / social worker", "Patient (myself)"]
-                  : ["Facility staff", "Case manager / social worker", "Family member", "Caregiver"]
+                  ? ["Family member", "Caregiver", "Fiduciary", "Case manager / social worker", "Patient (myself)"]
+                  : ["Facility staff", "Case manager / social worker", "Fiduciary", "Family member", "Caregiver"]
               }
             />
           </Field>
@@ -349,12 +349,6 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
             <Field label="Approximate last eye exam" required span={12}>
               <ChipGroup name="last" value={lastExam} onChange={setLastExam} options={["Within 1 year", "1–3 years", "3+ years", "Don't know"]} />
             </Field>
-            <div className="field span-12">
-              <label className="consent">
-                <input type="checkbox" checked={caregiverAck} onChange={(e) => setCaregiverAck(e.target.checked)} />
-                <span><strong>A caregiver or family member will be on site during the visit.</strong> For patient safety, our doctors do not see patients without another caregiver present. <span className="req">*</span></span>
-              </label>
-            </div>
           </>
         )}
       </div>
@@ -455,6 +449,14 @@ function AdaptiveRequestForm({ tone, layout, detail, copy, hideSidebar }) {
         <Field label="Preferred time of day" required span={6} hint={isHome ? "Many homebound patients do best after morning routines and meds." : "We can also do staggered slots across a half-day."}>
           <ChipGroup name="time" value={preferredTime} onChange={setPreferredTime} options={TIMES} />
         </Field>
+        {detail === "full" && (
+          <div className="field span-12">
+            <label className="consent">
+              <input type="checkbox" checked={caregiverAck} onChange={(e) => setCaregiverAck(e.target.checked)} />
+              <span><strong>A caregiver or family member will be on site during the visit.</strong> For patient safety, our doctors do not see patients without another caregiver present. <span className="req">*</span></span>
+            </label>
+          </div>
+        )}
         <Field label="Anything else?" required span={12} hint="Please do not include sensitive medical history here, we'll collect that over a secure phone call.">
           <textarea className="ip ip-area" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={isHome ? "e.g. Mom is more alert in the mornings, has hearing aids, prefers female doctor if possible." : "e.g. We have a sunroom we can use for exams, prefer Tuesdays/Thursdays."} />
         </Field>

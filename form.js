@@ -261,16 +261,19 @@ function AdaptiveRequestForm({
       sub: "ALF, SNF, memory care, PACE, etc."
     }]
   }), visitType && React.createElement("div", {
-    className: "fs-grid"
+    className: "fs-grid",
+    style: {
+      marginTop: 28
+    }
   }, React.createElement(Field, {
     label: "Your role",
     required: true,
-    span: 6
+    span: 12
   }, React.createElement(ChipGroup, {
     name: "role",
     value: requesterRole,
     onChange: setRequesterRole,
-    options: isHome ? ["Family member", "Caregiver", "Case manager / social worker", "Patient (myself)"] : ["Facility staff", "Case manager / social worker", "Family member", "Caregiver"]
+    options: isHome ? ["Family member", "Caregiver", "Fiduciary", "Case manager / social worker", "Patient (myself)"] : ["Facility staff", "Case manager / social worker", "Fiduciary", "Family member", "Caregiver"]
   }))));
   const SectionContact = React.createElement("section", {
     className: "fs"
@@ -400,17 +403,7 @@ function AdaptiveRequestForm({
     value: lastExam,
     onChange: setLastExam,
     options: ["Within 1 year", "1–3 years", "3+ years", "Don't know"]
-  })), React.createElement("div", {
-    className: "field span-12"
-  }, React.createElement("label", {
-    className: "consent"
-  }, React.createElement("input", {
-    type: "checkbox",
-    checked: caregiverAck,
-    onChange: e => setCaregiverAck(e.target.checked)
-  }), React.createElement("span", null, React.createElement("strong", null, "A caregiver or family member will be on site during the visit."), " For patient safety, our doctors do not see patients without another caregiver present. ", React.createElement("span", {
-    className: "req"
-  }, "*")))))));
+  })))));
   const SectionLocation = isHome ? React.createElement("section", {
     className: "fs"
   }, React.createElement("header", {
@@ -588,7 +581,17 @@ function AdaptiveRequestForm({
     value: preferredTime,
     onChange: setPreferredTime,
     options: TIMES
-  })), React.createElement(Field, {
+  })), detail === "full" && React.createElement("div", {
+    className: "field span-12"
+  }, React.createElement("label", {
+    className: "consent"
+  }, React.createElement("input", {
+    type: "checkbox",
+    checked: caregiverAck,
+    onChange: e => setCaregiverAck(e.target.checked)
+  }), React.createElement("span", null, React.createElement("strong", null, "A caregiver or family member will be on site during the visit."), " For patient safety, our doctors do not see patients without another caregiver present. ", React.createElement("span", {
+    className: "req"
+  }, "*")))), React.createElement(Field, {
     label: "Anything else?",
     required: true,
     span: 12,
