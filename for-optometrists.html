@@ -128,7 +128,7 @@
 </div>
 </section>
 <footer class="hs-foot"><div class="hs-wrap"><img src="images/logo.webp" alt="Home Optometry"><a href="index.html">homeoptometry.com</a><span>© 2026 Community Eye Care, PLLC</span></div></footer>
-<script src="config.js?v=7"></script>
+<script src="config.js?v=8"></script>
 <script>
 const chips=(id,opts,multi)=>{const el=document.getElementById(id),sel=new Set();el.innerHTML=opts.map(o=>`<button type="button" class="chip" data-v="${o}">${o}</button>`).join('');el.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const v=b.dataset.v;if(!multi){sel.clear();el.querySelectorAll('.chip').forEach(c=>c.classList.remove('chip-on'))}sel.has(v)?sel.delete(v):sel.add(v);b.classList.toggle('chip-on',sel.has(v));sync()};return sel};
 const avail=chips('avail',['Full-time','Part-time','A few days a month','Exploring'],false);
