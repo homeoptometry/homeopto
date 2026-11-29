@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Blog editor | Home Optometry</title>
+<link rel="icon" href="images/favicon.ico" type="image/x-icon">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="form.css?v=4">
+<link rel="stylesheet" href="site.css?v=5">
+<link rel="stylesheet" href="blog.css?v=1">
+<style>
+.be{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;max-width:1400px;margin:0 auto;padding:40px 28px 80px;align-items:start}
+.be h1{font-size:28px;font-weight:600;margin:0 0 6px}
+.be-help{color:var(--muted);font-size:14px;margin:0 0 28px;text-wrap:pretty}
+.be label{display:block;font-size:13px;font-weight:600;color:var(--ink);margin:0 0 18px}
+.be .ip{margin-top:6px;width:100%;box-sizing:border-box}
+.be textarea.ip{min-height:420px;font-family:ui-monospace,Menlo,monospace;font-size:14px;line-height:1.6;resize:vertical}
+.be-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.be-cheat{font-size:12.5px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:-8px 0 18px;line-height:1.7}
+.be-cheat code{background:var(--tint);padding:1px 6px;border-radius:4px;color:var(--ink)}
+.be-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+.be-actions button{cursor:pointer;border:0}
+.be-sec{background:transparent;color:var(--accent-ink)!important;border:1.5px solid var(--accent-ink)!important}
+.be-steps{margin:24px 0 0;padding:18px 20px 18px 38px;background:#fff;border:1px solid var(--line);border-radius:12px;font-size:14px;color:var(--ink-2);line-height:1.7}
+.be-prev{position:sticky;top:20px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:auto;max-height:calc(100vh - 40px)}
+.be-prev .bl-article{padding-top:36px}
+.be-prev .bl-author{margin-bottom:40px}
+.be-tag{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:14px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:1}
+.be-err{color:var(--accent-2);font-size:13px;font-weight:600;min-height:1em;margin:10px 0 0}
+@media (max-width:1000px){.be{grid-template-columns:minmax(0,1fr)}.be-prev{position:static;max-height:none}}
+</style>
+</head>
+<body>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#34e5eb"/><text x="50" y="64" font-family="Poppins,sans-serif" font-size="42" font-weight="700" fill="#fff" text-anchor="middle">HO</text></svg></template>
+<nav class="hs-nav"><div class="hs-wrap"><a href="/"><img src="images/logo.webp" alt="Home Optometry"></a><div class="hs-links"><a href="blog.html">View blog</a></div></div></nav>
+<main class="be" data-screen-label="Blog editor">
+<div>
+<h1>New blog article</h1>
+<p class="be-help">Write here, check the preview, then download the files and upload them to GitHub.</p>
+<label>Title<input class="ip" id="f-title" placeholder="e.g. Cataracts: What Families Should Know"></label>
+<div class="be-row">
+<label>Publish date<input class="ip" id="f-date" type="date"></label>
+<label>Page address<input class="ip" id="f-slug" placeholder="cataracts-what-families-should-know"></label>
+</div>
+<label>Summary (shown on blog cards and in Google, about 1–2 sentences)<textarea class="ip" id="f-summary" rows="2" style="min-height:0;font-family:inherit"></textarea></label>
+<div class="be-row">
+<label>Cover image<input class="ip" id="f-img" type="file" accept="image/*"></label>
+<label>Image description (for screen readers)<input class="ip" id="f-alt" placeholder="Optometrist examining a patient's eyes"></label>
+</div>
+<label>Article<textarea class="ip" id="f-body" placeholder="Start with an opening paragraph.
+
+## A section heading
+
+A paragraph with **bold words** and a [link](https://homeoptometry.com).
+
+- A bullet point
+- Another bullet point"></textarea></label>
+<div class="be-cheat"><code>## Heading</code> section heading · <code>### Smaller heading</code> · <code>**bold**</code> · <code>*italic*</code> · <code>- item</code> bullets · <code>1. item</code> numbered list · <code>&gt; quote</code> · <code>[text](https://link)</code> · blank line = new paragraph</div>
+<div class="be-actions">
+<button type="button" class="hs-cta" id="b-dl">Download files</button>
+<button type="button" class="hs-cta be-sec" id="b-save">Save draft</button>
+<button type="button" class="hs-cta be-sec" id="b-clear">Clear</button>
+</div>
+<p class="be-err" id="err" role="alert"></p>
+<ol class="be-steps">
+<li><strong>Download files</strong> saves your article, the cover image (as WebP), plus updated <code>blog.js</code> and <code>sitemap.xml</code>.</li>
+<li>In GitHub, open your repo and choose <strong>Add file → Upload files</strong>.</li>
+<li>Drag in the article <code>.html</code>, <code>blog.js</code> and <code>sitemap.xml</code>. Put the image in the <code>images</code> folder.</li>
+<li>Commit. The article appears on the homepage and blog page in a minute or two.</li>
+</ol>
+</div>
+<div class="be-prev"><div class="be-tag">Preview</div><div id="prev"></div></div>
+</main>
+<script src="blog.js"></script>
+<script src="blog-template.js"></script>
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+var F={title:$('f-title'),date:$('f-date'),slug:$('f-slug'),summary:$('f-summary'),alt:$('f-alt'),body:$('f-body')};
+var img=null,imgName='',slugTouched=false;
+if(!F.date.value)F.date.value=new Date().toISOString().slice(0,10);
+var esc=function(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')};
+function slugify(s){return s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)}
+function inline(s){
+  s=esc(s);
+  s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+|\/[^)\s]*|[\w.-]+\.html[^)\s]*)\)/g,function(m,t,u){var ext=/^https?:/.test(u)&&u.indexOf('homeoptometry.com')<0;return '<a href="'+u+'"'+(ext?' target="_blank" rel="noopener"':'')+'>'+t+'</a>'});
+  s=s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*])\*([^*]+)\*/g,'$1<em>$2</em>');
+  return s;
+}
+function md(src){
+  var out=[],lines=src.replace(/\r/g,'').split('\n'),para=[],list=null;
+  function flushP(){if(para.length){out.push('<p>'+inline(para.join(' '))+'</p>');para=[]}}
+  function flushL(){if(list){out.push('<'+list.t+'>\n'+list.items.map(function(i){return '<li>'+inline(i)+'</li>'}).join('\n')+'\n</'+list.t+'>');list=null}}
+  lines.forEach(function(l){
+    var t=l.trim(),m;
+    if(!t){flushP();flushL();return}
+    if(m=t.match(/^(#{2,3})\s+(.*)$/)){flushP();flushL();out.push('<h'+m[1].length+'>'+inline(m[2])+'</h'+m[1].length+'>');return}
+    if(m=t.match(/^#\s+(.*)$/)){flushP();flushL();out.push('<h2>'+inline(m[1])+'</h2>');return}
+    if(m=t.match(/^>\s?(.*)$/)){flushP();flushL();out.push('<blockquote>'+inline(m[1])+'</blockquote>');return}
+    if(m=t.match(/^[-*•]\s+(.*)$/)){flushP();if(!list||list.t!=='ul'){flushL();list={t:'ul',items:[]}}list.items.push(m[1]);return}
+    if(m=t.match(/^\d+[.)]\s+(.*)$/)){flushP();if(!list||list.t!=='ol'){flushL();list={t:'ol',items:[]}}list.items.push(m[1]);return}
+    flushL();para.push(t);
+  });
+  flushP();flushL();return out.join('\n');
+}
+function post(){
+  var slug=F.slug.value.trim()||slugify(F.title.value);
+  return {slug:slug,title:F.title.value.trim(),date:F.date.value,image:imgName,alt:F.alt.value.trim(),summary:F.summary.value.trim().replace(/\s+/g,' ')};
+}
+var prevUrl='';
+function render(){
+  var p=post(),body=md(F.body.value);
+  var html=hoArticleHTML(Object.assign({},p,{title:p.title||'Your article title',summary:p.summary}),body||'<p style="color:var(--muted)">Your article will appear here.</p>');
+  var doc=new DOMParser().parseFromString(html,'text/html');
+  var art=doc.querySelector('.bl-article');
+  if(img&&art.querySelector('.bl-hero img'))art.querySelector('.bl-hero img').src=prevUrl;
+  art.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault()})});
+  $('prev').innerHTML='';$('prev').appendChild(document.importNode(art,true));
+  $('prev').querySelectorAll('a').forEach(function(a){a.onclick=function(e){e.preventDefault()}});
+  save();
+}
+function save(){try{localStorage.setItem('ho_blog_draft',JSON.stringify({title:F.title.value,date:F.date.value,slug:slugTouched?F.slug.value:'',summary:F.summary.value,alt:F.alt.value,body:F.body.value}))}catch(e){}}
+function load(){try{var d=JSON.parse(localStorage.getItem('ho_blog_draft')||'null');if(!d)return;for(var k in d)if(F[k]&&d[k])F[k].value=d[k];if(d.slug)slugTouched=true}catch(e){}}
+load();
+F.title.addEventListener('input',function(){if(!slugTouched)F.slug.value=slugify(F.title.value);render()});
+F.slug.addEventListener('input',function(){slugTouched=!!F.slug.value;F.slug.value=slugify(F.slug.value)||F.slug.value;render()});
+['date','summary','alt','body'].forEach(function(k){F[k].addEventListener('input',render)});
+if(!F.slug.value&&F.title.value)F.slug.value=slugify(F.title.value);
+$('f-img').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f)return;
+  var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){
+    var max=1600,s=Math.min(1,max/im.width),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    c.toBlob(function(b){img=b;imgName=(F.slug.value||slugify(f.name.replace(/\.\w+$/,'')))+'.webp';if(prevUrl)URL.revokeObjectURL(prevUrl);prevUrl=URL.createObjectURL(b);render()},'image/webp',0.8);
+  };im.src=r.result};r.readAsDataURL(f);
+});
+function dl(name,data,type){var b=data instanceof Blob?data:new Blob([data],{type:type||'text/plain'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000)}
+$('b-dl').addEventListener('click',function(){
+  var p=post(),err=[];
+  if(!p.title)err.push('title');if(!p.date)err.push('date');if(!p.slug)err.push('page address');if(!p.summary)err.push('summary');if(!F.body.value.trim())err.push('article');
+  if(err.length){$('err').textContent='Please add: '+err.join(', ')+'.';return}
+  var reserved=['index','blog','blog-editor','for-optometrists','essentials','case-reports','review','review-admin'];
+  if(reserved.indexOf(p.slug)>=0){$('err').textContent='That page address is already used by the site. Choose another.';return}
+  $('err').textContent='';
+  if(img&&imgName!==p.slug+'.webp')imgName=p.slug+'.webp',p.image=imgName;
+  var posts=(window.HO_POSTS||[]).filter(function(x){return x.slug!==p.slug});
+  var entry={slug:p.slug,title:p.title,date:p.date,image:p.image||'',summary:p.summary};if(p.alt)entry.alt=p.alt;
+  posts.unshift(entry);posts.sort(function(a,b){return a.date<b.date?1:-1});
+  dl(p.slug+'.html',hoArticleHTML(p,md(F.body.value)),'text/html');
+  setTimeout(function(){dl('blog.js',hoBlogJS(posts),'text/javascript')},300);
+  setTimeout(function(){dl('sitemap.xml',hoSitemap(posts),'application/xml')},600);
+  if(img)setTimeout(function(){dl(imgName,img)},900);
+});
+$('b-save').addEventListener('click',function(){save();$('err').textContent='Draft saved in this browser.';setTimeout(function(){$('err').textContent=''},2000)});
+$('b-clear').addEventListener('click',function(){if(!confirm('Clear this draft?'))return;['title','slug','summary','alt','body'].forEach(function(k){F[k].value=''});slugTouched=false;img=null;imgName='';$('f-img').value='';localStorage.removeItem('ho_blog_draft');render()});
+render();
+})();
+</script>
+</body>
+</html>

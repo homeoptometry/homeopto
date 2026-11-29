@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /review-admin.html
+Disallow: /review.html
+Disallow: /blog-editor.html
+Disallow: /blog-src/
+
+Sitemap: https://homeoptometry.com/sitemap.xml
