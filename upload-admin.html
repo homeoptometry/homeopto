@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Upload Links | Home Optometry</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="form.css?v=4">
+<link rel="stylesheet" href="site.css?v=5">
+<style>
+.ad-wrap{max-width:1000px;margin:0 auto;padding:56px 28px 120px;display:grid;gap:32px}
+.ad-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.ad-row label{flex:1;min-width:220px}
+.ad-h{font-size:20px;font-weight:600;margin:0 0 6px}
+.ad-sub{color:var(--muted);font-size:14px;margin:0 0 20px}
+.ad-list{display:grid;margin-top:8px}
+.ad-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 0;border-top:1px solid var(--line);font-size:14px}
+.ad-item code{font-size:12px;color:var(--muted);word-break:break-all}
+.ad-meta{color:var(--muted);font-size:12.5px}
+.ad-tag{font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--line);color:var(--ink-2)}
+.ad-tag.Open{background:var(--tint);color:var(--accent-ink)}.ad-tag.Submitted{background:#fff1d6;color:#7a4e0e}
+.ad-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.ad-acts .hs-btn{padding:8px 16px;font-size:13px}
+.ad-empty{color:var(--muted);font-size:14px;padding:14px 0;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<nav class="hs-nav"><div class="hs-wrap"><a href="/"><img src="images/logo.webp" alt="Home Optometry"></a><div class="hs-links"><span style="font-size:13px;color:var(--muted);font-weight:600">Intake uploads · staff only</span></div></div></nav>
+<main class="ad-wrap">
+<section class="hs-panel">
+<h2 class="ad-h">Send a patient an upload link</h2>
+<p class="ad-sub">Each link is private, works for one submission and expires after 14 days. Use an internal label only (initials, visit date, facility and room), never a full name or health details.</p>
+<form class="ad-row hs-form" id="mk" style="display:flex">
+<label>Internal label<input class="ip" id="label" placeholder="e.g. J.S. · visit 12/8 · Sunrise ALF Rm 12" required></label>
+<button class="hs-btn" type="submit">Create link</button>
+</form>
+<div class="ad-list" id="links"><div class="ad-empty">Loading…</div></div>
+</section>
+</main>
+<script src="config.js?v=8"></script>
+<script>
+const EP=(window.HO_CONFIG||{}).endpoint||'';
+let KEY=sessionStorage.getItem('ho_admin_key')||'';
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const base=location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,'')+'upload.html?t=';
+const day=s=>s?new Date(s).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'';
+async function api(action,body){
+  const r=await fetch(EP,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({action:'upload_'+action,adminKey:KEY},body||{}))});
+  const j=await r.json();if(j&&j.error==='unauthorized'){sessionStorage.removeItem('ho_admin_key');throw new Error('unauthorized')}return j;
+}
+async function draw(){
+  const el=document.getElementById('links');
+  let L;try{L=await api('links')}catch(e){el.innerHTML='<div class="ad-empty">'+(e.message==='unauthorized'?'Wrong admin key. Reload the page and try again.':'Couldn’t load links. Check your connection and reload.')+'</div>';return}
+  el.innerHTML=L.length?L.map(l=>{const url=base+l.token,open=l.status==='Open';
+    const mail='mailto:?subject='+encodeURIComponent('Your Home Optometry intake forms')+'&body='+encodeURIComponent('Hello,\n\nPlease use this secure link to upload your completed intake forms before your visit. A clear phone photo of each page is fine.\n\n'+url+'\n\nThe link is personal to you and expires in 14 days.\n\nThank you,\nHome Optometry');
+    const sms='sms:?&body='+encodeURIComponent('Home Optometry: please upload your intake forms with this secure link (expires in 14 days): '+url);
+    return `<div class="ad-item"><div><strong>${esc(l.label)}</strong> <span class="ad-tag ${esc(l.status)}">${esc(l.status)}</span><div class="ad-meta">Created ${day(l.created)} · ${open?'expires '+day(l.expires):''}${l.files?(open?' · ':'')+l.files+' file'+(l.files>1?'s':''):''}</div>${open?`<code>${esc(url)}</code>`:''}</div><div class="ad-acts">${open?`<button class="hs-btn sec" type="button" data-copy="${esc(url)}">Copy link</button><a class="hs-btn sec" style="text-decoration:none" href="${mail}">Email</a><a class="hs-btn sec" style="text-decoration:none" href="${sms}">Text</a>`:''}</div></div>`}).join(''):'<div class="ad-empty">No links yet.</div>';
+}
+document.getElementById('mk').onsubmit=async e=>{e.preventDefault();const i=document.getElementById('label');if(!i.value.trim())return;try{await api('createLink',{label:i.value.trim()});i.value=''}catch(err){}draw()};
+document.addEventListener('click',async e=>{const c=e.target.closest('[data-copy]');if(!c)return;try{await navigator.clipboard.writeText(c.dataset.copy);c.textContent='Copied'}catch(err){c.textContent='Copy failed'}setTimeout(()=>{c.textContent='Copy link'},1500)});
+(function(){
+  if(!EP){document.getElementById('links').innerHTML='<div class="ad-empty">Add your Apps Script URL to config.js first.</div>';return}
+  if(!KEY){const k=prompt('Admin key (same one you use for review admin)');if(k){KEY=k;sessionStorage.setItem('ho_admin_key',k)}}
+  draw();
+})();
+</script>
+<script src="nav.js?v=5"></script>
+</body>
+</html>
